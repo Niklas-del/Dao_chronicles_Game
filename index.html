@@ -53,11 +53,11 @@ const RC=[
 {n:'Void Transcendence Pill',i:[['Void Crystal',2],['Heaven Silk Thread',1],['Phoenix Feather Ash',1]],p:25,m:6,pt:12,tr:'b'}];
 const TL={q:'Qi',s:'Soul',b:'Qi and Soul'};
 const CE={Herb:'🌿',Crystal:'💎',Flower:'🌸',Essence:'💧',Ash:'🪶',Root:'🌱',Material:'🧵'};
-const GEAR={iron:{n:'Iron Sword',sl:'weapon',p:600,qs:6},jade:{n:'Jade Blade',sl:'weapon',p:3000,qs:25},hide:{n:'Hide Robe',sl:'armor',p:600,qd:6},mantle:{n:'Spirit Mantle',sl:'armor',p:3000,qd:25},lamp:{n:'Soul Lantern',sl:'soul',p:1200,ss:6,sd:3},pearl:{n:'Moon Pearl',sl:'soul',p:6000,ss:25,sd:12}};
-const REG=[['Mortal Woods','Mist Wolf'],['Spirit Marsh','Marsh Serpent'],['Thunder Peaks','Thunder Hawk'],['Void Rift','Rift Wraith'],['Sky Ruins','Ruin Golem']];
+const GEAR={iron:{n:'Iron Sword',sl:'weapon',p:600,qs:6},jade:{n:'Jade Blade',sl:'weapon',p:3000,qs:25},hide:{n:'Hide Robe',sl:'armor',p:600,qd:6},mantle:{n:'Spirit Mantle',sl:'armor',p:3000,qd:25},lamp:{n:'Soul Lantern',sl:'soul',p:1200,ss:6,sd:3},pearl:{n:'Moon Pearl',sl:'soul',p:6000,ss:25,sd:12},splitter:{n:'Heaven Splitter',sl:'weapon',p:15000,qs:90},aegis:{n:'Celestial Aegis',sl:'armor',p:15000,qd:90},heart:{n:'Dao Heart Orb',sl:'soul',p:20000,ss:90,sd:45}};
+const REG=[['Mortal Woods','Mist Wolf','Quiet forest paths where mortals gather herbs.'],['Spirit Marsh','Marsh Serpent','A fog-choked wetland thick with spirit water.'],['Thunder Peaks','Thunder Hawk','Storm-scarred crags that crackle with lightning.'],['Void Rift','Rift Wraith','A tear in the world that hums with emptiness.'],['Sky Ruins','Ruin Golem','Shattered halls drifting among the clouds.'],['Ashen Wastes','Ash Revenant','A burned plain where the dead refuse to rest.'],['Frostbone Summit','Frost Wyrm','A peak of ice and ancient bones.'],['Sunken Palace','Tide Sovereign','A drowned court ruled by the tides.'],['Heavenfall Canyon','Storm Qilin','A canyon where a broken heaven once fell.'],['Crimson Abyss','Blood Demon','A bottomless pit that drinks the light.'],['Starfall Plains','Star Devourer','Fields scarred by fallen stars.'],['Celestial Gate','Gate Warden','The threshold of the upper realms.'],['Origin of the Dao','Dao Shade','Where all paths begin and end.']];
 const $=id=>document.getElementById(id),cap=x=>x[0].toUpperCase()+x.slice(1),nm=k=>k==='grand'?'The Dao':cap(k)+' Dao';
 
-function fresh(){return{day:1,gold:500,ins:0,wins:0,qS:0,qU:0,qP:0,sS:0,sU:0,sP:0,qi:0,soul:0,hp:null,core:{str:10,agi:10,end:10,int:10},ing:{'Bodhi Leaf':2,'Moon Dew Essence':1},pills:{},gear:{},dao:Object.fromEntries(AK.map(k=>[k,0]))}}
+function fresh(){return{day:1,disc:[0],exp:{},gold:500,ins:0,wins:0,qS:0,qU:0,qP:0,sS:0,sU:0,sP:0,qi:0,soul:0,hp:null,core:{str:10,agi:10,end:10,int:10},ing:{'Bodhi Leaf':2,'Moon Dew Essence':1},pills:{},gear:{},dao:Object.fromEntries(AK.map(k=>[k,0]))}}
 function load(){try{const r=localStorage.getItem(KEY);if(r)return Object.assign(fresh(),JSON.parse(r))}catch(e){}return fresh()}
 function store(){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
 function save(){s.ts=Date.now();store();push()}
@@ -66,7 +66,7 @@ let light=(()=>{try{const v=localStorage.getItem('daoLight');if(v!==null)return 
 const say=m=>{logs=[m,...logs].slice(0,7)};
 const SB_URL='https://rjttqxbajcyjcaxrcbnt.supabase.co',SB_KEY='sb_publishable_p8DE8EYNOi9a6rsW9zJLjA_jpZo3BzG';
 const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY,{auth:{storageKey:'dao-ascent-auth'}}):null;
-let user=null,em='',msg='',cs='',tm=0;
+let user=null,em='',msg='',cs='',tm=0,last=null;
 const score=x=>(x.day||0)+(x.wins||0);
 function push(now){if(!sb||!user)return;clearTimeout(tm);
  tm=setTimeout(async()=>{const{error}=await sb.from('saves').upsert({user_id:user.id,data:s,updated_at:new Date().toISOString()});
@@ -115,8 +115,18 @@ function comp(k){const lv=s.dao[k],c=(lv+1)*2;if(lv>=10)return;
  if(k==='grand'&&!DAOS.every(d=>s.dao[d]>=10))return say('Master all ten Daos first.');
  if(s.ins<c)return say(`You need ${c} insight.`);s.ins-=c;s.dao[k]++;say(`${nm(k)} deepens to level ${lv+1}.`)}
 
-function startFight(t){if(fight)return;const k=2**t,hp=Math.round(40*k*(1+Math.random()*.4));
- fight={t,n:REG[t][1],hp,mx:hp,atk:8*k,def:3*k};say(`A ${fight.n} blocks your path.`)}
+function explore(i){if(fight)return;const r=REG[i],n=i+1;s.day++;
+ s.exp[i]=Math.min(100,(s.exp[i]||0)+8+Math.floor(Math.random()*13));
+ if(s.exp[i]>=100&&n<REG.length&&!s.disc.includes(n)){
+  if(s.qS>=Math.max(0,n-1)){s.disc.push(n);say(`You uncover a hidden path to ${REG[n][0]}!`)}
+  else say(`You sense a path onward, but its aura is too fierce. Return as a ${ST[Math.max(0,n-1)]} cultivator.`)}
+ const x=Math.random();
+ if(x<.25){say(`While exploring ${r[0]}, a ${r[1]} ambushes you!`);startFight(i);tab='combat';fade=true}
+ else if(x<.6){const g=Math.round((30+Math.random()*60)*1.7**i);s.gold+=g;say(`You search ${r[0]} and find ${g} gold.`)}
+ else if(x<.8){const p=INGS.filter(q=>q.t<=Math.min(i,3)),it=p[Math.floor(Math.random()*p.length)];s.ing[it.n]=(s.ing[it.n]||0)+1;say(`You gather ${it.n} in ${r[0]}.`)}
+ else say(`You wander ${r[0]} and learn its paths.`)}
+function startFight(t){if(fight)return;const k=2**t,hp=Math.round(40*k*1.3**t*(1+Math.random()*.4));last=t;
+ fight={t,n:REG[t][1],hp,mx:hp,atk:8*k*1.1**t,def:3*k*1.2**t};say(`A ${fight.n} blocks your path.`)}
 function turn(a){if(!fight)return;const st=stats(),f=fight,r=()=>.85+Math.random()*.3;
  if(a==='q'){const d=Math.max(1,Math.round(st.qs*r()-f.def*.3));f.hp-=d;say(`Your Qi strike hits for ${d}.`)}
  if(a==='s'){const d=Math.max(1,Math.round(st.ss*r()-f.def*.15));f.hp-=d;say(`Your soul strike pierces for ${d}.`)}
@@ -127,7 +137,7 @@ function turn(a){if(!fight)return;const st=stats(),f=fight,r=()=>.85+Math.random
  if(Math.random()<Math.min(.4,st.agi/(st.agi+f.atk*4)))say(`You slip past the ${f.n}.`);
  else{s.hp-=d;say(`The ${f.n} hits you for ${d}.`)}
  if(s.hp<=0)lose()}
-function win(){const t=fight.t,g=Math.round((100+Math.random()*100)*2.2**t);
+function win(){const t=fight.t,g=Math.round((100+Math.random()*100)*1.7**t);
  s.gold+=g;s.ins+=t+1;s.wins++;s.qi=Math.min(1e4,s.qi+15*(t+1));s.soul=Math.min(1e4,s.soul+15*(t+1));
  let drop='';if(Math.random()<.75){const tt=Math.min(t,3),p=INGS.filter(i=>i.t===tt||(i.t<tt&&Math.random()<.4)),it=p[Math.floor(Math.random()*p.length)];s.ing[it.n]=(s.ing[it.n]||0)+1;drop=`, and found ${it.n}`}
  say(`Victory! +${g} gold, +${t+1} insight${drop}.`);fight=null}
@@ -141,7 +151,7 @@ const panel=(t,b)=>`<div class="panel"><div class="panel-title">${t}</div>${b}</
 const note=t=>`<p class="dao-desc" style="margin-bottom:12px">${t}</p>`;
 const grid=(w,b)=>`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(${w}px,1fr));gap:12px">${b}</div>`;
 const hpBar=(h,m,l)=>`<div class="power-bar-group" style="max-width:100%;margin-top:12px"><div class="power-bar-label"><span style="color:#f87171">${l}</span><span style="color:var(--text-dim)">${Math.max(0,h)} / ${m}</span></div><div class="power-bar-track"><div class="power-bar-fill" style="width:${pct(h,m)}%;background:linear-gradient(90deg,var(--crimson),#f87171)"></div></div></div>`;
-const TABS=[['char','☯','Character'],['stats','📊','Stats'],['combat','⚔','Combat'],['shop','🏪','Shop'],['alch','⚗','Alchemy'],['acct','☁','Account']];
+const TABS=[['char','☯','Character'],['stats','📊','Stats'],['map','🗺','Map'],['combat','⚔','Combat'],['shop','🏪','Shop'],['alch','⚗','Alchemy'],['acct','☁','Account']];
 
 function head(){return`<div id="app-header"><div class="header-title">⚡ Dao Chronicle</div><div class="char-switcher"><span class="char-pill">Day ${s.day}</span><span class="char-pill active">${s.gold.toLocaleString()} Gold</span><span class="char-pill">✦ ${s.ins}</span><button class="btn-add-char" data-a="light" data-v="" title="Toggle light mode" style="font-size:0.9rem;">${light?'☾':'☀'}</button></div></div>`}
 function tabs(){return`<div id="tab-bar">${TABS.map(([k,i,t])=>`<button class="tab-btn${tab===k?' active':''}" data-a="tab" data-v="${k}"><span class="tab-icon">${i}</span>${t}</button>`).join('')}</div>`}
@@ -175,9 +185,15 @@ function statsTab(){const o=stats(),r=o._;
  +panel('⚡ Cultivation Power',pw('q','Qi','var(--qi-light)')+pw('s','Soul','var(--soul-light)'))
  +panel('⚙ Game',`<div class="btn-row" style="margin-top:0;">${btn('reset','',rs?'Confirm reset (erases your save)':'Reset game',0,'btn-danger')}</div>`)}
 
+function mapTab(){
+ const cards=s.disc.map(i=>{const r=REG[i],p=s.exp[i]||0,more=i+1<REG.length&&!s.disc.includes(i+1);
+  const prog=more?`<div class="power-bar-group" style="max-width:100%;margin-top:8px;"><div class="power-bar-label"><span style="color:var(--gold-dim)">Explored</span><span style="color:var(--text-dim)">${p}%</span></div><div class="power-bar-track"><div class="power-bar-fill" style="width:${p}%;background:linear-gradient(90deg,var(--gold-dim),var(--gold))"></div></div></div>`:'<div class="skill-effect">Every path from here is known.</div>';
+  return`<div class="skill-card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;"><div style="flex:1;min-width:0;"><div class="skill-name">${r[0]}</div><div class="skill-desc">${r[2]} Home of the ${r[1]}, suited to ${ST[i]} cultivators.</div>${prog}</div><div style="display:flex;flex-direction:column;gap:6px;">${btn('explore',i,'Explore',fight,'sm')}${btn('hunt',i,'Hunt',fight,'btn-danger sm')}</div></div></div>`}).join('');
+ const rest=s.disc.length<REG.length?'<div class="empty-state">Unknown lands lie beyond. Explore to find the way.</div>':'<div class="empty-state">Every land is known to you.</div>';
+ return panel('🗺 Map',note('Only the lands you have found appear here. Exploring takes a day and may turn up loot, an ambush, or a path to somewhere new.')+cards+rest)}
 function combatTab(){const[h,m]=H();
  if(fight){const f=fight;return panel('⚔ '+f.n,`<div class="cultivation-display" style="margin-bottom:0;"><div class="cultivation-stage" style="font-size:1.1rem;">${f.n}</div>${hpBar(f.hp,f.mx,'Enemy Health')}</div>${hpBar(h,m,'Your Health')}<div class="btn-row">${btn('atk','q','Qi Strike',0,'btn-qi')}${btn('atk','s','Soul Strike',0,'btn-soul')}${btn('atk','g','Guard and Recover')}</div>`)}
- return panel('⚔ Hunting Grounds',note('Pick a hunting ground. Stronger beasts hit harder and pay better. Falling costs a quarter of your gold.')+REG.map((r,i)=>`<div class="skill-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><div><div class="skill-name">${r[0]}</div><div class="skill-desc">${r[1]}, suits ${ST[i]} cultivators</div></div>${btn('hunt',i,'Enter',0,'btn-danger sm')}</div></div>`).join('')+hpBar(h,m,'Health'))}
+ return panel('⚔ Combat',note('No enemy in sight. Visit the Map to hunt or explore.')+hpBar(h,m,'Health')+`<div class="btn-row">${last!=null?btn('hunt',last,'Hunt '+REG[last][0]+' again',0,'btn-danger'):''}${btn('tab','map','Open Map')}</div>`)}
 
 function shopTab(){
  const gold=`<div style="text-align:right;margin-bottom:12px;font-family:'Cinzel',serif;font-size:0.9rem;color:var(--gold);">${s.gold.toLocaleString()} Gold</div>`;
@@ -201,7 +217,7 @@ function render(){
  document.body.classList.toggle('light-mode',light);
  const ae=document.activeElement,k=ae&&ae.dataset&&ae.dataset.a?`[data-a="${ae.dataset.a}"][data-v="${ae.dataset.v}"]`:null,tb=$('tab-bar'),sx=tb?tb.scrollLeft:0;
  const subs=`<div class="char-sub-tabs">${[['ov','☯ Overview'],['dao','∞ Dao']].map(([k2,t])=>`<button class="char-sub-tab-btn${sub===k2?' active':''}" data-a="sub" data-v="${k2}">${t}</button>`).join('')}</div>`;
- const pg={char:()=>subs+(sub==='ov'?ov():daoTab()),stats:statsTab,combat:combatTab,shop:shopTab,alch:alchTab,acct:acctTab}[tab]();
+ const pg={char:()=>subs+(sub==='ov'?ov():daoTab()),stats:statsTab,map:mapTab,combat:combatTab,shop:shopTab,alch:alchTab,acct:acctTab}[tab]();
  const fin=s.dao.grand>=10?panel('✦ The Path Is Complete',note('You have comprehended the Dao of Everything. You may keep wandering.')):'';
  const chron=panel('📜 Chronicle',logs.map((l,i)=>`<div class="skill-desc"${i?'':' style="color:var(--text);"'}>${l}</div>`).join(''));
  $('app').innerHTML=head()+tabs()+`<div id="main-content"><div class="tab-panel active${fade?'':' nofade'}">${fin}${pg}${chron}</div></div>`;
@@ -211,7 +227,7 @@ function render(){
 function act(a,v){
  const f={med:()=>med(v),eat:()=>eat(+v),tab:()=>{tab=v;fade=true},sub:()=>{sub=v;fade=true},
   light:()=>{light=!light;try{localStorage.setItem('daoLight',light?'1':'0')}catch(e){}},
-  hunt:()=>startFight(+v),atk:()=>turn(v),brew:()=>craft(+v),buy:()=>buy(v),gear:()=>gearBuy(v),dao:()=>comp(v),
+  hunt:()=>{startFight(+v);if(fight){tab='combat';fade=true}},explore:()=>explore(+v),atk:()=>turn(v),brew:()=>craft(+v),buy:()=>buy(v),gear:()=>gearBuy(v),dao:()=>comp(v),
   login:()=>auth('login'),signup:()=>auth('signup'),logout:()=>sb&&sb.auth.signOut(),
   reset:()=>{if(rs){s=fresh();fight=null;logs=['A new life begins.'];rs=false;tab='char';sub='ov'}else rs=true}}[a];
  if(a!=='reset')rs=false;if(f)f();if(!['tab','sub','light','login','signup','logout'].includes(a))save();render()}
