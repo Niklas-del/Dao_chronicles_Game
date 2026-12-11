@@ -2,756 +2,224 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dao Chronicle — Cultivation Tracker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Dao Chronicle: Ascent</title>
+<meta name="claude:search" content="A single-player xianxia cultivation RPG that runs in the browser. Meditate to raise Qi and Soul cultivation through thirteen stages, hunt beasts in turn-based fights, buy ingredients, brew pills in alchemy and comprehend ten Daos. Dark ink and gold look with Qi cyan and Soul violet, plus a light mode. Progress saves in the browser. Similar to idle cultivation games.">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,500;1,300;1,400&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <link rel="stylesheet" href="style.css">
+<style>
+#app-header{padding-top:env(safe-area-inset-top,0px);height:calc(56px + env(safe-area-inset-top,0px))}
+body{padding-bottom:env(safe-area-inset-bottom,0px)}
+input[type="email"],input[type="password"]{
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    color: var(--text);
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+body.light-mode input[type="email"],body.light-mode input[type="password"]{background:rgba(255,255,255,.8);color:var(--text);border-color:rgba(160,120,40,.3)}
+.tab-panel.active.nofade{animation:none}
+.btn.sm{padding:5px 12px;font-size:.62rem}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media(max-width:520px){.char-pill{padding:3px 8px;font-size:.68rem}.header-title{font-size:.95rem}#app-header{padding-left:14px;padding-right:14px}}
+</style>
 </head>
 <body>
+<div id="app"></div>
+<script>
+const KEY='daoChronicleSP2';
+const DAOS=['fire','water','earth','wind','thunder','void','life','death','space','time'],AK=[...DAOS,'grand'];
+const ST=['Mortal','Beginner','Veteran','Master','Expert','Sage','Lord','Monarch','Immortal','Saint','Earth God','Sky God','Dao Completion'];
+const SUB=['Early','Mid','Late','Peak'],SA=[0,.25,.5,.75];
+const DD={fire:['🔥','#f97316','The Dao of heat, destruction, and rebirth through flame.'],water:['💧','#06b6d4','The Dao of flow, adaptability, and unstoppable erosion.'],earth:['🪨','#78716c','The Dao of endurance, stability, and unshakeable foundation.'],wind:['🌪','#a3e635','The Dao of freedom, speed, and unseen force.'],thunder:['⚡','#eab308','The Dao of judgment, power, and heaven’s wrath.'],void:['🌑','#6366f1','The Dao of emptiness, potential, and the space between all things.'],life:['🌿','#10b981','The Dao of growth, healing, and the endless cycle of existence.'],death:['💀','#64748b','The Dao of endings, transformation, and the silence beyond.'],space:['🌌','#8b5cf6','The Dao of distance, dimension, and the fabric of reality.'],time:['⏳','#ec4899','The Dao of past, future, and the eternal present moment.'],grand:['∞','#c9a84c','The Dao of Everything. The origin and end of all paths.']};
+const KL={str:'Strength',agi:'Agility',end:'Endurance',int:'Intelligence',qs:'Qi Strength',qd:'Qi Defense',ss:'Soul Strength',sd:'Soul Defense'};
+const DC={fire:{qs:3,str:2},water:{sd:3,end:2},earth:{qd:3,end:3},wind:{agi:5,qs:1},thunder:{qs:4,agi:2},void:{ss:4,sd:2},life:{end:4,ss:2},death:{ss:3,qs:2},space:{agi:3,int:3},time:{int:4,sd:2},grand:{str:5,agi:5,end:5,int:5,qs:8,qd:8,ss:8,sd:8}};
+const INGS=[['Moon Dew Essence','Essence','Common',400],['Spirit Nebel Dew','Essence','Common',400],['Life Spring Water','Essence','Common',350],['Thunder Root','Root','Common',600],['Iron Blood Fungus','Herb','Common',450],['Bodhi Leaf','Herb','Uncommon',300],['Frostlotus Petal','Flower','Uncommon',500],['Earth Core Shard','Crystal','Uncommon',700],['Spirit Flame Crystal','Crystal','Rare',1200],['Dragon Blood Herb','Herb','Rare',2000],['Dreamlotus Extract','Flower','Rare',2200],['Void Crystal','Crystal','Rare',1800],['Demon Core Fragment','Crystal','Rare',2500],['Heaven Silk Thread','Material','Epic',5000],['Phoenix Feather Ash','Ash','Epic',8000]].map(([n,c,r,p])=>({n,c,r,p,t:{Common:0,Uncommon:1,Rare:2,Epic:3}[r]}));
+const RC=[
+{n:'Mind Cultivation Pill',i:[['Bodhi Leaf',2],['Moon Dew Essence',1]],p:90,m:0,pt:2,tr:'s'},
+{n:'Qi Boosting Pill',i:[['Thunder Root',1],['Iron Blood Fungus',1],['Moon Dew Essence',1]],p:90,m:1,pt:2,tr:'q'},
+{n:'Body Refinement Pill',i:[['Dragon Blood Herb',1],['Iron Blood Fungus',2]],p:85,m:1,pt:3,tr:'q',st:{str:2,end:2}},
+{n:'Soul Clarity Pill',i:[['Bodhi Leaf',2],['Dreamlotus Extract',1],['Moon Dew Essence',2]],p:70,m:2,pt:4,tr:'s'},
+{n:'Crimson Flame Burst Pill',i:[['Spirit Flame Crystal',2],['Dragon Blood Herb',1]],p:60,m:3,pt:4,tr:'q'},
+{n:'Glacial Soul Pill',i:[['Frostlotus Petal',2],['Dreamlotus Extract',1]],p:60,m:3,pt:4,tr:'s'},
+{n:'Bodhi Insight Core',i:[['Bodhi Leaf',2],['Dreamlotus Extract',1],['Spirit Nebel Dew',1]],p:65,m:4,pt:5,tr:'s',st:{int:3}},
+{n:'Phoenix Fire Essence Dan',i:[['Phoenix Feather Ash',1],['Spirit Flame Crystal',1],['Dragon Blood Herb',1]],p:35,m:5,pt:8,tr:'q'},
+{n:'Void Transcendence Pill',i:[['Void Crystal',2],['Heaven Silk Thread',1],['Phoenix Feather Ash',1]],p:25,m:6,pt:12,tr:'b'}];
+const TL={q:'Qi',s:'Soul',b:'Qi and Soul'};
+const CE={Herb:'🌿',Crystal:'💎',Flower:'🌸',Essence:'💧',Ash:'🪶',Root:'🌱',Material:'🧵'};
+const GEAR={iron:{n:'Iron Sword',sl:'weapon',p:600,qs:6},jade:{n:'Jade Blade',sl:'weapon',p:3000,qs:25},hide:{n:'Hide Robe',sl:'armor',p:600,qd:6},mantle:{n:'Spirit Mantle',sl:'armor',p:3000,qd:25},lamp:{n:'Soul Lantern',sl:'soul',p:1200,ss:6,sd:3},pearl:{n:'Moon Pearl',sl:'soul',p:6000,ss:25,sd:12}};
+const REG=[['Mortal Woods','Mist Wolf'],['Spirit Marsh','Marsh Serpent'],['Thunder Peaks','Thunder Hawk'],['Void Rift','Rift Wraith'],['Sky Ruins','Ruin Golem']];
+const $=id=>document.getElementById(id),cap=x=>x[0].toUpperCase()+x.slice(1),nm=k=>k==='grand'?'The Dao':cap(k)+' Dao';
 
-<div id="app-header">
-  <div class="header-title">⚡ Dao Chronicle</div>
-  <div class="char-switcher" id="charSwitcher">
-    <!-- populated by JS -->
-    <button class="btn-add-char admin-only" onclick="openAddCharModal()" title="Add Character">＋</button>
-    <button class="btn-add-char" onclick="openModal('modal-settings')" title="Settings" style="font-size:0.9rem;">⚙</button>
-  </div>
-</div>
+function fresh(){return{day:1,gold:500,ins:0,wins:0,qS:0,qU:0,qP:0,sS:0,sU:0,sP:0,qi:0,soul:0,hp:null,core:{str:10,agi:10,end:10,int:10},ing:{'Bodhi Leaf':2,'Moon Dew Essence':1},pills:{},gear:{},dao:Object.fromEntries(AK.map(k=>[k,0]))}}
+function load(){try{const r=localStorage.getItem(KEY);if(r)return Object.assign(fresh(),JSON.parse(r))}catch(e){}return fresh()}
+function store(){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+function save(){s.ts=Date.now();store();push()}
+let s=load(),tab='char',sub='ov',fade=true,fight=null,logs=['You are a mortal with a spark of Qi. Meditate, hunt, brew and climb the Dao.'],rs=false;
+let light=(()=>{try{const v=localStorage.getItem('daoLight');if(v!==null)return v==='1'}catch(e){}return !!(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)})();
+const say=m=>{logs=[m,...logs].slice(0,7)};
+const SB_URL='https://rjttqxbajcyjcaxrcbnt.supabase.co',SB_KEY='sb_publishable_p8DE8EYNOi9a6rsW9zJLjA_jpZo3BzG';
+const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY,{auth:{storageKey:'dao-ascent-auth'}}):null;
+let user=null,em='',msg='',cs='',tm=0;
+const score=x=>(x.day||0)+(x.wins||0);
+function push(now){if(!sb||!user)return;clearTimeout(tm);
+ tm=setTimeout(async()=>{const{error}=await sb.from('saves').upsert({user_id:user.id,data:s,updated_at:new Date().toISOString()});
+  cs=error?'Cloud save failed: '+error.message:'Saved to the cloud.';const e=$('cs');if(e)e.textContent=cs},now?0:2500)}
+async function pull(){const{data,error}=await sb.from('saves').select('data').eq('user_id',user.id).maybeSingle();
+ if(error){cs='Cloud load failed: '+error.message;return render()}
+ const c=data&&data.data;
+ if(c&&(score(c)>score(s)||(score(c)===score(s)&&(c.ts||0)>(s.ts||0)))){s=Object.assign(fresh(),c);fight=null;store();say('Cloud save loaded.');cs='Cloud save loaded.'}
+ else{cs='Uploading your local progress.';push(true)}
+ render()}
+async function auth(k){if(!sb)return;em=$('em').value.trim();const pw=$('pw').value;
+ const r=k==='signup'?await sb.auth.signUp({email:em,password:pw}):await sb.auth.signInWithPassword({email:em,password:pw});
+ msg=r.error?r.error.message:(k==='signup'&&!r.data.session?'Check your email to confirm the account, then sign in.':'');render()}
+const L=t=>2**s[t+'S']+SA[s[t+'U']];
 
-<div id="tab-bar">
-  <button class="tab-btn active" onclick="switchTab('character',this)">
-    <span class="tab-icon">☯</span><span data-i18n="tab_character">Character</span>
-  </button>
-  <button class="tab-btn" onclick="switchTab('stats',this)">
-    <span class="tab-icon">📊</span><span data-i18n="tab_stats">Stats</span>
-  </button>
-  <button class="tab-btn" onclick="switchTab('map',this)">
-    <span class="tab-icon">🗺</span><span data-i18n="tab_map">Map</span>
-  </button>
-  <button class="tab-btn" onclick="switchTab('combat',this)">
-    <span class="tab-icon">⚔</span><span data-i18n="tab_combat">Combat</span>
-  </button>
-  <button class="tab-btn" onclick="switchTab('inventory',this)">
-    <span class="tab-icon">🎒</span><span data-i18n="tab_inventory">Inventory</span>
-  </button>
-  <button class="tab-btn" onclick="switchTab('lore',this)">
-    <span class="tab-icon">📜</span>Lore
-  </button>
-  <button class="tab-btn" onclick="switchTab('shop',this)">
-    <span class="tab-icon">🏪</span>Shop
-  </button>
-  <button class="tab-btn" onclick="switchTab('alchemy',this)">
-    <span class="tab-icon">⚗</span>Alchemy
-  </button>
-</div>
+function stats(){
+ const ql=L('q'),sl=L('s'),qm=1+Math.min(1e4,s.qi)/1e4,sm=1+Math.min(1e4,s.soul)/1e4;
+ const bon=k=>Object.values(s.gear).reduce((a,id)=>a+((id&&GEAR[id][k])||0),0)+AK.reduce((a,d)=>a+(DC[d][k]||0)*s.dao[d],0);
+ const c={};['str','agi','end','int'].forEach(k=>c[k]=s.core[k]+bon(k));
+ const raw={str:c.str,agi:c.agi,end:c.end,int:c.int,qs:(c.str+c.end)/2+bon('qs'),qd:(c.end+c.agi)/2+bon('qd'),ss:(c.int+c.str)/2+bon('ss'),sd:(c.int+c.end)/2+bon('sd')};
+ const trk={str:'q',agi:'q',end:'q',int:'s',qs:'q',qd:'q',ss:'s',sd:'s'},lv={q:ql,s:sl},mu={q:qm,s:sm},o={};
+ for(const k in raw)o[k]=Math.round(raw[k]*lv[trk[k]]*mu[trk[k]]);
+ o.hp=50+5*o.end;o._={raw,trk,lv,mu};return o}
+function H(){const m=stats().hp;if(s.hp==null)s.hp=m;s.hp=Math.min(s.hp,m);return[s.hp,m]}
 
-<div id="main-content">
+function adv(t,p){s[t+'P']+=p;let up=false;
+ while(s[t+'P']>=10){s[t+'P']-=10;up=true;
+  if(s[t+'U']<3)s[t+'U']++;else if(s[t+'S']<12){s[t+'S']++;s[t+'U']=0}else{s[t+'P']=9;break}}
+ return up}
+function med(t){if(fight)return;const up=adv(t,1);const k=t==='q'?'qi':'soul';s[k]=Math.min(1e4,s[k]+10);s.day++;s.hp=null;
+ if(Math.random()<.3){s.ins++;say('Meditation brings a flash of insight.')}else say('You meditate until dawn and recover fully.');
+ if(up)say(`Breakthrough! Your ${t==='q'?'Qi':'Soul'} reaches ${ST[s[t+'S']]}, ${SUB[s[t+'U']]} stage.`)}
+function eat(i){const r=RC[i];if(!s.pills[r.n])return;if(r.st)for(const k in r.st)s.core[k]+=r.st[k];s.pills[r.n]--;if(!s.pills[r.n])delete s.pills[r.n];
+ const ts=r.tr==='b'?['q','s']:[r.tr];let up=false;
+ ts.forEach(t=>{up=adv(t,r.pt)||up;const k=t==='q'?'qi':'soul';s[k]=Math.min(1e4,s[k]+50*r.pt)});
+ say(up?`${r.n} consumed. You break through!`:`${r.n} consumed. Your cultivation deepens.`)}
+function craft(i){const r=RC[i];
+ if(s.qS<r.m)return say(`Requires ${ST[r.m]} Qi cultivation.`);
+ if(r.i.some(([n,q])=>(s.ing[n]||0)<q))return say('You are missing ingredients.');
+ r.i.forEach(([n,q])=>{s.ing[n]-=q;if(!s.ing[n])delete s.ing[n]});
+ if(Math.random()*100<=r.p){s.pills[r.n]=(s.pills[r.n]||0)+1;say(`${r.n} condensed successfully.`)}else say('The cauldron cracks. The ingredients are lost.')}
+function buy(v){const[n,q]=v.split('|'),it=INGS.find(x=>x.n===n),c=it.p*q;
+ if(s.gold<c)return say('Not enough gold.');s.gold-=c;s.ing[n]=(s.ing[n]||0)+ +q;say(`Bought ${q} ${n}.`)}
+function gearBuy(id){const g=GEAR[id];if(s.gold<g.p)return say('Not enough gold.');s.gold-=g.p;s.gear[g.sl]=id;say(`${g.n} equipped.`)}
+function comp(k){const lv=s.dao[k],c=(lv+1)*2;if(lv>=10)return;
+ if(k==='grand'&&!DAOS.every(d=>s.dao[d]>=10))return say('Master all ten Daos first.');
+ if(s.ins<c)return say(`You need ${c} insight.`);s.ins-=c;s.dao[k]++;say(`${nm(k)} deepens to level ${lv+1}.`)}
 
-  <!-- ===================== CHARACTER TAB ===================== -->
-  <div class="tab-panel active" id="tab-character">
+function startFight(t){if(fight)return;const k=2**t,hp=Math.round(40*k*(1+Math.random()*.4));
+ fight={t,n:REG[t][1],hp,mx:hp,atk:8*k,def:3*k};say(`A ${fight.n} blocks your path.`)}
+function turn(a){if(!fight)return;const st=stats(),f=fight,r=()=>.85+Math.random()*.3;
+ if(a==='q'){const d=Math.max(1,Math.round(st.qs*r()-f.def*.3));f.hp-=d;say(`Your Qi strike hits for ${d}.`)}
+ if(a==='s'){const d=Math.max(1,Math.round(st.ss*r()-f.def*.15));f.hp-=d;say(`Your soul strike pierces for ${d}.`)}
+ if(a==='g'){s.hp=Math.min(st.hp,s.hp+Math.round(st.hp*.08));say('You brace and steady your breath.')}
+ if(f.hp<=0)return win();
+ const hit=(x,d)=>Math.max(0,x*r()-d*.3);
+ let d=Math.max(1,Math.round(hit(f.atk*.7,st.qd)+hit(f.atk*.3,st.sd)));if(a==='g')d=Math.ceil(d/2);
+ if(Math.random()<Math.min(.4,st.agi/(st.agi+f.atk*4)))say(`You slip past the ${f.n}.`);
+ else{s.hp-=d;say(`The ${f.n} hits you for ${d}.`)}
+ if(s.hp<=0)lose()}
+function win(){const t=fight.t,g=Math.round((100+Math.random()*100)*2.2**t);
+ s.gold+=g;s.ins+=t+1;s.wins++;s.qi=Math.min(1e4,s.qi+15*(t+1));s.soul=Math.min(1e4,s.soul+15*(t+1));
+ let drop='';if(Math.random()<.75){const tt=Math.min(t,3),p=INGS.filter(i=>i.t===tt||(i.t<tt&&Math.random()<.4)),it=p[Math.floor(Math.random()*p.length)];s.ing[it.n]=(s.ing[it.n]||0)+1;drop=`, and found ${it.n}`}
+ say(`Victory! +${g} gold, +${t+1} insight${drop}.`);fight=null}
+function lose(){const l=Math.floor(s.gold*.25);s.gold-=l;s.day++;s.hp=null;fight=null;say(`You fall in battle. You lose ${l} gold and wake at dawn.`)}
 
-    <!-- Character sub-tabs -->
-    <div class="char-sub-tabs">
-      <button class="char-sub-tab-btn active" onclick="switchCharSubTab('overview', this)">☯ Overview</button>
-      <button class="char-sub-tab-btn" onclick="switchCharSubTab('dao', this)">∞ Dao</button>
-    </div>
+const pct=(a,b)=>Math.max(0,Math.min(100,a/b*100));
+const bar=(p,c)=>`<div class="power-bar-track"><div class="power-bar-fill ${c}" style="width:${pct(p,100)}%"></div></div>`;
+const btn=(a,v,t,d,c='')=>`<button class="btn ${c}" data-a="${a}" data-v="${v??''}"${d?' disabled style="opacity:.4;cursor:not-allowed"':''}>${t}</button>`;
+const IC=n=>CE[(INGS.find(i=>i.n===n)||{}).c]||'📦';
+const panel=(t,b)=>`<div class="panel"><div class="panel-title">${t}</div>${b}</div>`;
+const note=t=>`<p class="dao-desc" style="margin-bottom:12px">${t}</p>`;
+const grid=(w,b)=>`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(${w}px,1fr));gap:12px">${b}</div>`;
+const hpBar=(h,m,l)=>`<div class="power-bar-group" style="max-width:100%;margin-top:12px"><div class="power-bar-label"><span style="color:#f87171">${l}</span><span style="color:var(--text-dim)">${Math.max(0,h)} / ${m}</span></div><div class="power-bar-track"><div class="power-bar-fill" style="width:${pct(h,m)}%;background:linear-gradient(90deg,var(--crimson),#f87171)"></div></div></div>`;
+const TABS=[['char','☯','Character'],['stats','📊','Stats'],['combat','⚔','Combat'],['shop','🏪','Shop'],['alch','⚗','Alchemy'],['acct','☁','Account']];
 
-    <!-- Overview sub-panel -->
-    <div class="char-sub-panel active" id="char-sub-overview">
+function head(){return`<div id="app-header"><div class="header-title">⚡ Dao Chronicle</div><div class="char-switcher"><span class="char-pill">Day ${s.day}</span><span class="char-pill active">${s.gold.toLocaleString()} Gold</span><span class="char-pill">✦ ${s.ins}</span><button class="btn-add-char" data-a="light" data-v="" title="Toggle light mode" style="font-size:0.9rem;">${light?'☾':'☀'}</button></div></div>`}
+function tabs(){return`<div id="tab-bar">${TABS.map(([k,i,t])=>`<button class="tab-btn${tab===k?' active':''}" data-a="tab" data-v="${k}"><span class="tab-icon">${i}</span>${t}</button>`).join('')}</div>`}
 
-    <div class="panel" id="cultivation-panel">
-      <div class="panel-title">⚡ <span data-i18n="panel_cultivation">Cultivation</span></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-        <div class="cultivation-display" style="border-color:rgba(6,182,212,0.3);background:linear-gradient(135deg,rgba(6,182,212,0.06),rgba(6,182,212,0.02));">
-          <div style="font-family:'Cinzel',serif;font-size:0.6rem;letter-spacing:0.2em;color:var(--qi-light);margin-bottom:6px;text-transform:uppercase;">Qi Cultivation</div>
-          <div class="cultivation-stage" id="disp-qi-stage" style="color:var(--qi-light);text-shadow:0 0 20px rgba(6,182,212,0.5);">Mortal</div>
-          <div class="cultivation-sublevel" id="disp-qi-sublevel" style="color:var(--qi);">Early Stage · Lv. 1</div>
-          <div class="power-bar-group" style="margin-top:10px;max-width:100%;">
-            <div class="power-bar-label">
-              <span style="color:var(--qi-light)">Qi Power</span>
-              <span id="qi-val-disp" style="color:var(--text-dim)">0</span>
-            </div>
-            <div class="power-bar-track"><div class="power-bar-fill qi" id="qi-bar" style="width:0%"></div></div>
-          </div>
-        </div>
-        <div class="cultivation-display" style="border-color:rgba(139,92,246,0.3);background:linear-gradient(135deg,rgba(139,92,246,0.06),rgba(139,92,246,0.02));">
-          <div style="font-family:'Cinzel',serif;font-size:0.6rem;letter-spacing:0.2em;color:var(--soul-light);margin-bottom:6px;text-transform:uppercase;">Soul Cultivation</div>
-          <div class="cultivation-stage" id="disp-soul-stage">Mortal</div>
-          <div class="cultivation-sublevel" id="disp-soul-sublevel">Early Stage · Lv. 1</div>
-          <div class="power-bar-group" style="margin-top:10px;max-width:100%;">
-            <div class="power-bar-label">
-              <span style="color:var(--soul-light)">Soul Power</span>
-              <span id="soul-val-disp" style="color:var(--text-dim)">0</span>
-            </div>
-            <div class="power-bar-track"><div class="power-bar-fill soul" id="soul-bar" style="width:0%"></div></div>
-          </div>
-        </div>
-      </div>
-    </div>
+function cult(){const[h,m]=H();
+ const col=t=>{const q=t==='q',pw=q?s.qi:s.soul,c=q?'qi':'soul',lc=q?'var(--qi-light)':'var(--soul-light)',bg=q?'6,182,212':'139,92,246';
+  return`<div class="cultivation-display" style="margin-bottom:0;border-color:rgba(${bg},0.3);background:linear-gradient(135deg,rgba(${bg},0.06),rgba(${bg},0.02));"><div style="font-family:'Cinzel',serif;font-size:0.6rem;letter-spacing:0.2em;color:${lc};margin-bottom:6px;text-transform:uppercase;">${q?'Qi':'Soul'} Cultivation</div><div class="cultivation-stage"${q?' style="color:var(--qi-light);text-shadow:0 0 20px rgba(6,182,212,0.5);"':''}>${ST[s[t+'S']]}</div><div class="cultivation-sublevel"${q?' style="color:var(--qi);"':''}>${SUB[s[t+'U']]} Stage · Lv. ${L(t)}</div><div class="power-bar-group" style="margin-top:10px;max-width:100%;"><div class="power-bar-label"><span style="color:${lc}">Points</span><span style="color:var(--text-dim)">${s[t+'P']} / 10</span></div>${bar(s[t+'P']*10,c)}</div><div class="power-bar-group" style="margin-top:8px;max-width:100%;"><div class="power-bar-label"><span style="color:${lc}">${q?'Qi':'Soul'} Power</span><span style="color:var(--text-dim)">${pw}</span></div>${bar(pw/100,c)}</div></div>`};
+ return panel('⚡ Cultivation',`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">${col('q')}${col('s')}</div>${hpBar(h,m,'Health')}`)}
 
-    <div class="panel admin-only">
-      <div class="panel-title">✦ <span data-i18n="panel_identity">Identity</span></div>
-      <div class="form-row">
-        <div class="form-field">
-          <label data-i18n="lbl_charname">Character Name</label>
-          <input type="text" id="char-name" placeholder="Enter name..." oninput="saveChar()">
-        </div>
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
-        <div style="background:rgba(6,182,212,0.04);border:1px solid rgba(6,182,212,0.2);border-radius:8px;padding:14px;">
-          <div style="font-family:'Cinzel',serif;font-size:0.6rem;letter-spacing:0.15em;color:var(--qi-light);text-transform:uppercase;margin-bottom:10px;">⚡ <span data-i18n="lbl_qi_cult">Qi Cultivation</span></div>
-          <div class="form-field" style="margin-bottom:10px;">
-            <label data-i18n="lbl_stage">Stage</label>
-            <select id="qi-stage" onchange="saveChar(); updateCultDisplay()">
-              <option>Mortal</option><option>Beginner</option><option>Veteran</option>
-              <option>Master</option><option>Expert</option><option>Sage</option>
-              <option>Lord</option><option>Monarch</option><option>Immortal</option>
-              <option>Saint</option><option>Earth God</option><option>Sky God</option>
-              <option>Dao Completion</option>
-            </select>
-          </div>
-          <div class="form-field" style="margin-bottom:10px;">
-            <label data-i18n="lbl_sublevel">Sub-Level</label>
-            <select id="qi-sublevel" onchange="saveChar(); updateCultDisplay()">
-              <option>Early</option><option>Mid</option><option>Late</option><option>Peak</option>
-            </select>
-          </div>
-          <div class="form-field">
-            <label data-i18n="lbl_qipower">Qi Power</label>
-            <input type="number" id="char-qi" min="0" max="10000" value="100" oninput="saveChar(); updateCultDisplay()">
-          </div>
-        </div>
-        <div style="background:rgba(139,92,246,0.04);border:1px solid rgba(139,92,246,0.2);border-radius:8px;padding:14px;">
-          <div style="font-family:'Cinzel',serif;font-size:0.6rem;letter-spacing:0.15em;color:var(--soul-light);text-transform:uppercase;margin-bottom:10px;">💜 <span data-i18n="lbl_soul_cult">Soul Cultivation</span></div>
-          <div class="form-field" style="margin-bottom:10px;">
-            <label data-i18n="lbl_stage">Stage</label>
-            <select id="soul-stage" onchange="saveChar(); updateCultDisplay()">
-              <option>Mortal</option><option>Beginner</option><option>Veteran</option>
-              <option>Master</option><option>Expert</option><option>Sage</option>
-              <option>Lord</option><option>Monarch</option><option>Immortal</option>
-              <option>Saint</option><option>Earth God</option><option>Sky God</option>
-              <option>Dao Completion</option>
-            </select>
-          </div>
-          <div class="form-field" style="margin-bottom:10px;">
-            <label data-i18n="lbl_sublevel">Sub-Level</label>
-            <select id="soul-sublevel" onchange="saveChar(); updateCultDisplay()">
-              <option>Early</option><option>Mid</option><option>Late</option><option>Peak</option>
-            </select>
-          </div>
-          <div class="form-field">
-            <label data-i18n="lbl_soulpower">Soul Power</label>
-            <input type="number" id="char-soul" min="0" max="10000" value="100" oninput="saveChar(); updateCultDisplay()">
-          </div>
-        </div>
-      </div>
-    </div>
+function ov(){
+ const pills=Object.keys(s.pills).length?RC.map((r,i)=>s.pills[r.n]?`<div class="item-card"><div class="item-header"><div class="item-name">${r.n} ×${s.pills[r.n]}</div>${btn('eat',i,'Consume',0,'sm')}</div><div class="item-effect">+${r.pt} ${TL[r.tr]} points</div></div>`:'').join(''):'<div class="empty-state">No pills yet. Brew some in Alchemy.</div>';
+ const pouch=Object.keys(s.ing).length?`<div style="display:flex;flex-wrap:wrap;gap:8px;">${Object.entries(s.ing).map(([n,q])=>`<span class="pouch-tag">${IC(n)} ${n} <span class="pouch-tag-qty">×${q}</span></span>`).join('')}</div>`:'<div class="empty-state">Your pouch is empty.</div>';
+ const slots=['weapon','armor','soul'].map(sl=>{const g=GEAR[s.gear[sl]];return`<div class="equip-slot${g?' filled':''}"><div class="equip-slot-icon">${{weapon:'🗡',armor:'🛡',soul:'🔮'}[sl]}</div><div class="equip-slot-name">${g?g.n:cap(sl)}</div></div>`}).join('');
+ return cult()
+ +panel('🧘 Meditation',note('Sit in stillness to gain one cultivation point, heal fully and pass a day. Pills give far more.')+`<div class="btn-row" style="margin-top:0;">${btn('med','q','Meditate on Qi',fight,'btn-qi')}${btn('med','s','Meditate on Soul',fight,'btn-soul')}</div>`)
+ +panel('💊 Pills',pills)+panel('🎒 Pouch',pouch)
+ +panel('🔮 Treasures',`<div class="equip-grid" style="grid-template-columns:repeat(3,1fr);">${slots}</div>`)}
 
-    <div class="panel admin-only">
-      <div class="panel-title">⚙ <span data-i18n="panel_corestats">Core Stats (Base Values)</span></div>
-      <p style="font-size:0.8rem;color:var(--text-dim);font-style:italic;margin-bottom:12px;">Base values — Qi Strength, Qi Defense, Soul Strength &amp; Soul Defense are derived in the Stats tab.</p>
-      <div class="form-row" style="gap:12px;">
-        <div class="form-field"><label data-i18n="lbl_str">Strength</label><input type="number" id="core-str" value="10" min="1" oninput="saveChar(); recalcStats()"></div>
-        <div class="form-field"><label data-i18n="lbl_agi">Agility</label><input type="number" id="core-agi" value="10" min="1" oninput="saveChar(); recalcStats()"></div>
-      </div>
-      <div class="form-row" style="gap:12px;">
-        <div class="form-field"><label data-i18n="lbl_end">Endurance</label><input type="number" id="core-end" value="10" min="1" oninput="saveChar(); recalcStats()"></div>
-        <div class="form-field"><label data-i18n="lbl_int">Intelligence</label><input type="number" id="core-int" value="10" min="1" oninput="saveChar(); recalcStats()"></div>
-      </div>
-    </div>
+function daoCard(k,lock){const[ic,col,ds]=DD[k],lv=s.dao[k],c=(lv+1)*2,mx=lv>=10;
+ const pips=Array.from({length:10},(_,i)=>`<div class="dao-pip${i<lv?' filled':''}"${i<lv?` style="background:${col};box-shadow:0 0 5px ${col}55;"`:''}></div>`).join('');
+ return`<div class="dao-card${mx?' maxed':''}" style="--dao-color:${col};"><div class="dao-header"><div class="dao-name"><span style="font-size:1.1rem;">${ic}</span><span style="color:${col};">${nm(k)}</span></div><div class="dao-level-display" style="color:${col};">${mx?'✦ MASTERED':`Level ${lv} / 10`}</div></div><div class="dao-desc">${ds}</div><div class="dao-pips">${pips}</div><div class="dao-desc" style="color:var(--jade);font-style:italic;">Per level: ${Object.entries(DC[k]).map(([a,b])=>`+${b} ${KL[a]}`).join(', ')}</div>${mx?'':`<div class="dao-btn-row"><button class="dao-btn dao-btn-up" data-a="dao" data-v="${k}"${lock||s.ins<c?' disabled style="opacity:0.3;cursor:not-allowed;"':''}>+ Comprehend (${c} insight)</button></div>`}</div>`}
+function daoTab(){const open=DAOS.every(d=>s.dao[d]>=10);
+ return panel('∞ Dao Comprehension',note(`Spend insight to deepen a Dao. You hold <b style="color:var(--gold)">${s.ins}</b> insight.`)+DAOS.map(k=>daoCard(k)).join(''))
+ +`<div class="grand-dao-panel${open?'':' grand-dao-locked'}"><div class="grand-dao-title">∞ The Grand Dao</div><div class="grand-dao-subtitle">Opens once all ten Daos reach level 10.</div>${daoCard('grand',!open)}</div>`}
 
-    <div class="panel">
-      <div class="panel-title">🔮 <span data-i18n="panel_equipment">Equipment Slots</span></div>
-      <div class="equip-grid" id="equip-grid">
-        <div class="equip-slot" data-slot="weapon" onclick="openEquipSlot('weapon')">
-          <span class="equip-slot-icon">⚔️</span>
-          <span>Weapon</span>
-        </div>
-        <div class="equip-slot" data-slot="armor" onclick="openEquipSlot('armor')">
-          <span class="equip-slot-icon">🛡️</span>
-          <span>Armor</span>
-        </div>
-        <div class="equip-slot" data-slot="soul" onclick="openEquipSlot('soul')">
-          <span class="equip-slot-icon">💜</span>
-          <span>Soul</span>
-        </div>
-        <div class="equip-slot" data-slot="flame" onclick="openEquipSlot('flame')">
-          <span class="equip-slot-icon">🔥</span>
-          <span>Flame</span>
-        </div>
-        <div class="equip-slot" data-slot="core" onclick="openEquipSlot('core')">
-          <span class="equip-slot-icon">⚡</span>
-          <span>Core</span>
-        </div>
-      </div>
-    </div>
+function statsTab(){const o=stats(),r=o._;
+ const row=(k,d)=>{const q=r.trk[k]==='q',t=q?'q':'s',c=q?'var(--qi-light)':'var(--soul-light)';return`<div class="stat-row${d?' derived':''}"><div class="stat-row-left"><div class="stat-row-name">${KL[k]}</div><div class="stat-row-sub"><span style="color:${c}">${q?'Qi':'Soul'} track</span></div></div><div class="stat-row-right"><div class="stat-row-value">${o[k].toLocaleString()}</div><div class="stat-row-formula">${+r.raw[k].toFixed(1)} × ${r.lv[t].toFixed(2)} × ${r.mu[t].toFixed(2)}</div></div></div>`};
+ const pw=(t,n,c)=>`<div class="stat-row"><div class="stat-row-left"><div class="stat-row-name" style="color:${c};">${n} Power</div><div class="stat-row-sub"><span style="color:${c};">+${((r.mu[t]-1)*100).toFixed(0)}% to all ${n} stats</span></div></div><div class="stat-row-right"><div class="stat-row-value" style="color:${c};">${s[t==='q'?'qi':'soul']}</div><div class="stat-row-formula">×${r.mu[t].toFixed(2)} multiplier</div></div></div>`;
+ return panel('📊 Core Stats',['str','agi','end','int'].map(k=>row(k)).join(''))
+ +panel('⚔ Combat Stats',['qs','qd','ss','sd'].map(k=>row(k,1)).join('')+`<div class="stat-row derived"><div class="stat-row-left"><div class="stat-row-name">Maximum Health</div></div><div class="stat-row-right"><div class="stat-row-value">${o.hp.toLocaleString()}</div><div class="stat-row-formula">50 + 5 × Endurance</div></div></div>`)
+ +panel('⚡ Cultivation Power',pw('q','Qi','var(--qi-light)')+pw('s','Soul','var(--soul-light)'))
+ +panel('⚙ Game',`<div class="btn-row" style="margin-top:0;">${btn('reset','',rs?'Confirm reset (erases your save)':'Reset game',0,'btn-danger')}</div>`)}
 
-    </div><!-- end overview sub-panel -->
+function combatTab(){const[h,m]=H();
+ if(fight){const f=fight;return panel('⚔ '+f.n,`<div class="cultivation-display" style="margin-bottom:0;"><div class="cultivation-stage" style="font-size:1.1rem;">${f.n}</div>${hpBar(f.hp,f.mx,'Enemy Health')}</div>${hpBar(h,m,'Your Health')}<div class="btn-row">${btn('atk','q','Qi Strike',0,'btn-qi')}${btn('atk','s','Soul Strike',0,'btn-soul')}${btn('atk','g','Guard and Recover')}</div>`)}
+ return panel('⚔ Hunting Grounds',note('Pick a hunting ground. Stronger beasts hit harder and pay better. Falling costs a quarter of your gold.')+REG.map((r,i)=>`<div class="skill-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><div><div class="skill-name">${r[0]}</div><div class="skill-desc">${r[1]}, suits ${ST[i]} cultivators</div></div>${btn('hunt',i,'Enter',0,'btn-danger sm')}</div></div>`).join('')+hpBar(h,m,'Health'))}
 
-    <!-- Dao sub-panel -->
-    <div class="char-sub-panel" id="char-sub-dao">
-      <div class="panel">
-        <div class="panel-title">∞ Dao Comprehension</div>
-        <p style="font-size:0.82rem;color:var(--text-dim);margin-bottom:16px;line-height:1.5;font-style:italic;">
-          Each Dao has 10 levels of comprehension. Master all 10 elemental Daos to unlock the Grand Dao — the Dao of Everything.
-        </p>
-        <div id="dao-list"></div>
-      </div>
+function shopTab(){
+ const gold=`<div style="text-align:right;margin-bottom:12px;font-family:'Cinzel',serif;font-size:0.9rem;color:var(--gold);">${s.gold.toLocaleString()} Gold</div>`;
+ const ing=INGS.map(i=>`<div class="shop-card"><div class="shop-card-name">${CE[i.c]} ${i.n}</div><div class="shop-card-desc"><span class="rarity-${i.r.toLowerCase()}">${i.r}</span> ${i.c.toLowerCase()}. You hold ${s.ing[i.n]||0}.</div><div class="shop-card-footer"><span class="shop-price">${i.p.toLocaleString()} Gold</span><span class="shop-qty-row">${btn('buy',i.n+'|1','×1',s.gold<i.p,'sm')}${btn('buy',i.n+'|5','×5',s.gold<i.p*5,'sm')}</span></div></div>`).join('');
+ const gear=Object.entries(GEAR).map(([id,g])=>{const eq=s.gear[g.sl]===id;return`<div class="shop-card"><div class="shop-card-name">${g.n}</div><div class="shop-card-desc">${cap(g.sl)} slot. ${['qs','qd','ss','sd'].filter(k=>g[k]).map(k=>`+${g[k]} ${KL[k]}`).join(', ')}.</div><div class="shop-card-footer"><span class="shop-price">${g.p.toLocaleString()} Gold</span>${btn('gear',id,eq?'Equipped':'Buy',eq||s.gold<g.p,'sm')}</div></div>`}).join('');
+ return panel('🏪 Ingredients',gold+grid(220,ing))+panel('🔮 Treasures',grid(220,gear))}
 
-      <!-- Grand Dao -->
-      <div class="grand-dao-panel grand-dao-locked" id="grand-dao-panel">
-        <div class="grand-dao-title">∞ The Dao</div>
-        <div class="grand-dao-subtitle" id="grand-dao-status">Master all 10 Daos at level 10 to unlock this.</div>
-        <div id="grand-dao-content" style="display:none;">
-          <div style="font-size:0.88rem;color:var(--text-dim);margin-bottom:14px;">
-            The Dao of Everything. Beyond comprehension, beyond technique — pure existence.
-          </div>
-          <div class="dao-pips" id="grand-dao-pips"></div>
-          <div style="font-family:'Cinzel',serif;font-size:0.75rem;color:var(--gold);margin-bottom:12px;" id="grand-dao-level-disp">Level 0 / 10</div>
-          <div class="dao-btn-row" style="justify-content:center;">
-            <button class="dao-btn dao-btn-up" onclick="adjustGrandDao(1)" class="admin-only">+ Comprehend</button>
-            <button class="dao-btn dao-btn-down admin-only" onclick="adjustGrandDao(-1)" class="admin-only">−</button>
-          </div>
-        </div>
-      </div>
+function alchTab(){
+ const cards=RC.map((r,i)=>{const ok=s.qS>=r.m&&r.i.every(([n,q])=>(s.ing[n]||0)>=q),col={q:'var(--qi)',s:'var(--soul)',b:'var(--gold)'}[r.tr];
+  const extra=r.st?', '+Object.entries(r.st).map(([k,v])=>`+${v} ${KL[k]}`).join(', '):'';
+  const tags=r.i.map(([n,q])=>{const h=s.ing[n]||0;return`<span class="ingr-tag ${h>=q?'have':'missing'}">${n} ×${q}${h>=q?'':` (${h})`}</span>`}).join('');
+  return`<div class="recipe-card" style="--recipe-color:${col};"><div class="recipe-name">${r.n}</div><div class="recipe-effect">+${r.pt} ${TL[r.tr]} points${extra}. ${r.p}% success, needs ${ST[r.m]} Qi.</div><div class="recipe-ingredients">${tags}</div>${btn('brew',i,'Brew',!ok)}</div>`}).join('');
+ return panel('⚗ Alchemy',note('Combine ingredients into pills. A failed brew still consumes everything.')+grid(280,cards))}
 
-      <!-- Custom Dao section (unlocked at Grand Dao level 10) -->
-      <div id="custom-dao-section" style="display:none;">
-        <div class="panel">
-          <div class="panel-title">✦ Your Own Dao</div>
-          <p style="font-size:0.82rem;color:var(--jade);margin-bottom:14px;font-style:italic;">
-            You have transcended all known Daos. Create the Dao that only you can comprehend.
-          </p>
-          <div id="custom-dao-list" style="margin-bottom:14px;"></div>
-          <div class="btn-row">
-            <button class="btn admin-only" onclick="openCreateCustomDao()">✦ Create Your Dao</button>
-          </div>
-        </div>
-      </div>
+function acctTab(){
+ if(!sb)return panel('☁ Cloud Save',note('Cloud saves are unavailable here. Progress still saves in this browser.'));
+ if(user)return panel('☁ Cloud Save',note(`Signed in as ${user.email}. Progress uploads a few seconds after each action.`)+`<div class="power-val" id="cs" style="margin-bottom:12px;">${cs}</div><div class="btn-row" style="margin-top:0;">${btn('logout','','Sign out',0,'btn-danger')}</div>`);
+ return panel('☁ Enter the Dao',note('Sign in to keep one save across devices. Without an account, progress stays in this browser.')+`<div class="form-field" style="margin-bottom:12px;"><label>Email</label><input type="email" id="em" placeholder="your@email.com" autocomplete="email" value="${em.replace(/"/g,'&quot;')}"></div><div class="form-field" style="margin-bottom:18px;"><label>Password</label><input type="password" id="pw" placeholder="••••••••" autocomplete="current-password"></div><div class="btn-row" style="margin-top:0;">${btn('login','','Sign in')}${btn('signup','','Create account',0,'btn-soul')}</div><div class="power-val" style="color:#f87171;margin-top:10px;">${msg}</div>`)}
 
-    </div><!-- end dao sub-panel -->
+function render(){
+ document.body.classList.toggle('light-mode',light);
+ const ae=document.activeElement,k=ae&&ae.dataset&&ae.dataset.a?`[data-a="${ae.dataset.a}"][data-v="${ae.dataset.v}"]`:null,tb=$('tab-bar'),sx=tb?tb.scrollLeft:0;
+ const subs=`<div class="char-sub-tabs">${[['ov','☯ Overview'],['dao','∞ Dao']].map(([k2,t])=>`<button class="char-sub-tab-btn${sub===k2?' active':''}" data-a="sub" data-v="${k2}">${t}</button>`).join('')}</div>`;
+ const pg={char:()=>subs+(sub==='ov'?ov():daoTab()),stats:statsTab,combat:combatTab,shop:shopTab,alch:alchTab,acct:acctTab}[tab]();
+ const fin=s.dao.grand>=10?panel('✦ The Path Is Complete',note('You have comprehended the Dao of Everything. You may keep wandering.')):'';
+ const chron=panel('📜 Chronicle',logs.map((l,i)=>`<div class="skill-desc"${i?'':' style="color:var(--text);"'}>${l}</div>`).join(''));
+ $('app').innerHTML=head()+tabs()+`<div id="main-content"><div class="tab-panel active${fade?'':' nofade'}">${fin}${pg}${chron}</div></div>`;
+ fade=false;const nt=$('tab-bar');if(nt)nt.scrollLeft=sx;
+ if(k){const n=document.querySelector(k);if(n&&!n.disabled)n.focus()}}
 
-  </div>
-
-  <!-- ===================== STATS TAB ===================== -->
-  <div class="tab-panel" id="tab-stats">
-    <div class="panel">
-      <div class="panel-title">📊 <span data-i18n="panel_compstats">Computed Stats</span></div>
-      <div id="stats-display">
-        <!-- populated by JS -->
-      </div>
-    </div>
-    <div class="panel">
-      <div class="panel-title">⚙ <span data-i18n="panel_equipbonus">Equipment Bonuses</span></div>
-      <div id="equip-bonus-list" style="font-size:0.88rem;color:var(--text-dim);">
-        <div class="empty-state">No equipment equipped.</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================== MAP TAB ===================== -->
-  <div class="tab-panel" id="tab-map">
-    <div class="panel">
-      <div class="panel-title">🗺 <span data-i18n="panel_map">Map</span></div>
-      <div class="map-controls">
-        <label for="map-upload" class="btn" style="cursor:pointer;">📁 <span data-i18n="btn_uploadmap">Upload Map</span></label>
-        <input type="file" id="map-upload" accept="image/*" style="display:none" onchange="handleMapUpload(event)">
-        <button class="btn" onclick="openMapSwitcher()"><span data-i18n="btn_switchmap">🔄 Switch Map</span></button>
-        <button class="btn" id="pin-mode-btn" onclick="togglePinMode()"><span data-i18n="btn_addpin">📍 Add Pin</span></button>
-        <button class="btn" onclick="exportMap()"><span data-i18n="btn_export">⬇ Export</span></button>
-        <button class="btn" onclick="importMapData()"><span data-i18n="btn_import">⬆ Import</span></button>
-        <input type="file" id="map-import-input" accept=".json" style="display:none" onchange="handleMapImport(event)">
-      </div>
-      <div id="map-container">
-        <div id="map-canvas-wrap">
-          <img id="map-img" src="" alt="" style="display:none">
-          <div id="map-no-img" class="no-map-msg">No map uploaded. Click <strong>Upload Map</strong> to begin.</div>
-          <svg id="map-svg-overlay"></svg>
-        </div>
-      </div>
-      <div id="map-notes-list"></div>
-    </div>
-  </div>
-
-  <!-- ===================== COMBAT TAB ===================== -->
-  <div class="tab-panel" id="tab-combat">
-    <div class="panel">
-      <div class="panel-title">⚔ <span data-i18n="panel_combat">Combat Skills</span></div>
-      <div class="btn-row">
-        <button class="btn btn-soul admin-only" onclick="openSearchModal('skill','combat')"><span data-i18n="btn_searchskills">🔍 Search Skills</span></button>
-        <button class="btn admin-only" onclick="openAddCustomSkill('combat')"><span data-i18n="btn_addcustskill">＋ Add Custom Skill</span></button>
-      </div>
-      <div id="combat-skills-list" style="margin-top:14px;">
-        <div class="empty-state">No combat skills learned yet.</div>
-      </div>
-    </div>
-    <div class="panel">
-      <div class="panel-title">🌿 <span data-i18n="panel_culttechs">Cultivation Techniques</span></div>
-      <div class="btn-row">
-        <button class="btn btn-qi admin-only" onclick="openSearchModal('skill','cultivation')"><span data-i18n="btn_searchtechs">🔍 Search Techniques</span></button>
-        <button class="btn admin-only" onclick="openAddCustomSkill('cultivation')"><span data-i18n="btn_addcustom">＋ Add Custom</span></button>
-      </div>
-      <div id="cult-skills-list" style="margin-top:14px;">
-        <div class="empty-state">No cultivation techniques learned yet.</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================== INVENTORY TAB ===================== -->
-  <div class="tab-panel" id="tab-inventory">
-    <div class="sub-tabs">
-      <button class="sub-tab-btn active" onclick="switchSubTab('items',this)">📦 <span data-i18n="subtab_items">Items</span></button>
-      <button class="sub-tab-btn" onclick="switchSubTab('companions',this)">🐉 <span data-i18n="subtab_companions">Companions</span></button>
-    </div>
-
-    <div id="subtab-items">
-      <div class="panel">
-        <div class="panel-title">📦 <span data-i18n="panel_inventory">Inventory</span></div>
-        <div class="btn-row">
-          <button class="btn admin-only" onclick="openSearchModal('item','')"><span data-i18n="btn_searchitems">🔍 Search Items</span></button>
-          <button class="btn admin-only" onclick="openAddCustomItem()"><span data-i18n="btn_addcustitem">＋ Add Custom Item</span></button>
-          <button class="btn admin-only" onclick="exportItems()">⬇ <span data-i18n="btn_exportitems">Export Items</span></button>
-          <button class="btn admin-only" onclick="importItems()">⬆ <span data-i18n="btn_importitems">Import Items</span></button>
-        </div>
-        <div id="items-list" style="margin-top:14px;">
-          <div class="empty-state">Your inventory is empty.</div>
-        </div>
-      </div>
-    </div>
-
-    <div id="subtab-companions" style="display:none">
-      <div class="panel">
-        <div class="panel-title">🐉 <span data-i18n="panel_companions">Spirit Companions</span></div>
-        <div class="btn-row">
-          <button class="btn btn-soul admin-only" onclick="openSearchModal('companion','')"><span data-i18n="btn_searchcomp">🔍 Search Companions</span></button>
-          <button class="btn" onclick="openAddCustomCompanion()"><span data-i18n="btn_addcustom">＋ Add Custom</span></button>
-        </div>
-        <div id="companions-list" style="margin-top:14px;">
-          <div class="empty-state">No companions bound yet.</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================== LORE TAB ===================== -->
-  <div class="tab-panel" id="tab-lore">
-
-    <!-- Search + filter bar -->
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center;">
-      <input type="text" id="lore-search" placeholder="Search plaques…"
-        style="flex:1;min-width:160px;" oninput="filterPlaques()">
-      <select id="lore-category-filter" onchange="filterPlaques()"
-        style="width:auto;min-width:140px;">
-        <option value="">All Categories</option>
-        <option>Power</option>
-        <option>Person</option>
-        <option>Faction</option>
-        <option>Location</option>
-        <option>Beast</option>
-        <option>Artifact</option>
-        <option>Event</option>
-      </select>
-    </div>
-
-    <!-- Plaque grid -->
-    <div id="lore-grid" style="
-      display:grid;
-      grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
-      gap:14px;">
-      <div style="text-align:center;padding:60px 20px;color:var(--text-dim);
-        font-style:italic;grid-column:1/-1;">Loading plaques…</div>
-    </div>
-
-  </div>
-
-
-  <!-- ===================== SHOP TAB ===================== -->
-  <div class="tab-panel" id="tab-shop">
-    <div class="panel">
-      <div class="panel-title">🏪 Ingredient Shop</div>
-      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
-        <div style="display:flex;align-items:center;gap:6px;">
-          <span style="font-size:0.9rem;">💰</span>
-          <span style="font-family:'Cinzel',serif;font-size:0.9rem;color:var(--gold);" id="shop-gold-display">0 Gold</span>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <input type="text" id="shop-search" placeholder="Search ingredients…" style="width:180px;" oninput="filterShop()">
-          <select id="shop-cat-filter" onchange="filterShop()" style="width:auto;">
-            <option value="">All Types</option>
-            <option>Herb</option><option>Mineral</option><option>Beast Core</option>
-            <option>Flame Essence</option><option>Spirit Water</option><option>Void Crystal</option>
-          </select>
-          <select id="shop-rarity-filter" onchange="filterShop()" style="width:auto;">
-            <option value="">All Rarities</option>
-            <option>Common</option><option>Uncommon</option><option>Rare</option>
-            <option>Epic</option><option>Legendary</option>
-          </select>
-        </div>
-      </div>
-      <div id="shop-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;"></div>
-    </div>
-  </div>
-
-  <!-- ===================== ALCHEMY TAB ===================== -->
-  <div class="tab-panel" id="tab-alchemy">
-    <div class="panel">
-      <div class="panel-title">⚗ Alchemy — Ingredient Pouch</div>
-      <div id="ingredient-pouch" style="display:flex;flex-wrap:wrap;gap:6px;min-height:48px;"></div>
-    </div>
-    <div class="panel">
-      <div class="panel-title">⚗ Pill Recipes</div>
-      <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
-        <input type="text" id="recipe-search" placeholder="Search recipes…" style="flex:1;min-width:140px;" oninput="filterRecipes()">
-        <select id="recipe-rarity-filter" onchange="filterRecipes()" style="width:auto;">
-          <option value="">All Rarities</option>
-          <option>Common</option><option>Uncommon</option><option>Rare</option>
-          <option>Epic</option><option>Legendary</option><option>Mythic</option>
-        </select>
-      </div>
-      <div id="recipe-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;"></div>
-    </div>
-  </div>
-
-</div><!-- #main-content -->
-
-<!-- ===================== MODALS ===================== -->
-
-<!-- Add Character Modal -->
-<div class="modal-bg" id="modal-add-char">
-  <div class="modal">
-    <div class="modal-title">Create Character</div>
-    
-    <div class="form-field" style="margin-bottom:14px;">
-      <label>Character Name</label>
-      <input type="text" id="new-char-name" placeholder="Enter name...">
-    </div>
-    <div class="btn-row">
-      <button class="btn" onclick="createCharacter()">Create</button>
-      <button class="btn btn-danger" onclick="closeModal('modal-add-char')">Cancel</button>
-    </div>
-  </div>
-</div>
-
-<!-- Search Modal -->
-<div class="modal-bg" id="modal-search">
-  <div class="modal">
-    <div class="modal-title" id="search-modal-title">Search</div>
-    
-    <div class="search-input-wrap">
-      <span class="search-icon">🔍</span>
-      <input type="text" id="search-input" placeholder="Search by name, type, rank..." oninput="runSearch()">
-    </div>
-    <div id="search-results"></div>
-    <div class="btn-row" style="margin-top:12px;">
-      <button class="btn btn-danger" onclick="closeModal('modal-search')">Cancel</button>
-    </div>
-  </div>
-</div>
-
-<!-- Equipment Search Modal -->
-<div class="modal-bg" id="modal-equip-search">
-  <div class="modal">
-    <div class="modal-title" id="equip-modal-title">Equip Item</div>
-    
-    <div class="search-input-wrap">
-      <span class="search-icon">🔍</span>
-      <input type="text" id="equip-search-input" placeholder="Search items..." oninput="runEquipSearch()">
-    </div>
-    <div id="equip-search-results"></div>
-    <div class="btn-row" style="margin-top:10px;">
-      <button class="btn btn-danger" onclick="unequipSlot()">🗑 Unequip</button>
-      <button class="btn" onclick="closeModal('modal-equip-search')">Cancel</button>
-    </div>
-  </div>
-</div>
-
-<!-- Map Switcher Modal -->
-<div class="modal-bg" id="modal-map-switcher">
-  <div class="modal">
-    <div class="modal-title">Saved Maps</div>
-    
-    <div id="map-switcher-list"></div>
-    <div class="btn-row" style="margin-top:12px;">
-      <button class="btn btn-danger" onclick="closeModal('modal-map-switcher')">Cancel</button>
-    </div>
-  </div>
-</div>
-
-<!-- Pin Note Modal -->
-<div class="modal-bg" id="modal-pin">
-  <div class="modal">
-    <div class="modal-title">Map Marker</div>
-    
-    <div class="form-field" style="margin-bottom:12px;">
-      <label>Marker Title</label>
-      <input type="text" id="pin-title" placeholder="Location name...">
-    </div>
-    <div class="form-field" style="margin-bottom:14px;">
-      <label>Notes</label>
-      <textarea id="pin-note" rows="4" placeholder="Describe this location..."></textarea>
-    </div>
-    <div class="form-field" style="margin-bottom:14px;">
-      <label>Color</label>
-      <select id="pin-color">
-        <option value="#c9a84c">Gold</option>
-        <option value="#ef4444">Red</option>
-        <option value="#06b6d4">Cyan</option>
-        <option value="#8b5cf6">Purple</option>
-        <option value="#10b981">Green</option>
-      </select>
-    </div>
-    <div class="btn-row">
-      <button class="btn" onclick="savePin()">Save Marker</button>
-      <button class="btn btn-danger" id="delete-pin-btn" onclick="deletePin()" style="display:none">Delete</button>
-      <button class="btn btn-danger" onclick="closeModal('modal-pin')">Cancel</button>
-    </div>
-  </div>
-</div>
-
-<!-- Custom Skill Modal -->
-<div class="modal-bg" id="modal-custom-skill">
-  <div class="modal">
-    <div class="modal-title">Add Custom Skill</div>
-    
-    <div class="form-row">
-      <div class="form-field"><label>Name</label><input type="text" id="csk-name" placeholder="Skill name..."></div>
-      <div class="form-field"><label>Type</label>
-        <select id="csk-type">
-          <option>Qi Skill</option><option>Soul Skill</option><option>Cultivation Technique</option><option>Mythic Art</option>
-        </select>
-      </div>
-    </div>
-    <div class="form-row">
-      <div class="form-field"><label>Rank</label>
-        <select id="csk-rank"><option>D</option><option>C</option><option>B</option><option>A</option><option>S</option><option>SS</option></select>
-      </div>
-      <div class="form-field"><label>Rarity</label>
-        <select id="csk-rarity"><option>Common</option><option>Rare</option><option>Legendary</option><option>Mythic</option><option>Immortal</option></select>
-      </div>
-    </div>
-    <div class="form-field" style="margin-bottom:12px;"><label>Description</label><textarea id="csk-desc" rows="3" placeholder="Describe the skill..."></textarea></div>
-    <div class="form-field" style="margin-bottom:14px;"><label>Effect</label><textarea id="csk-effect" rows="2" placeholder="Game effect..."></textarea></div>
-    <div class="btn-row">
-      <button class="btn" onclick="saveCustomSkill()">Add Skill</button>
-      <button class="btn btn-danger" onclick="closeModal('modal-custom-skill')">Cancel</button>
-    </div>
-  </div>
-</div>
-
-<!-- Custom Item Modal -->
-<div class="modal-bg" id="modal-custom-item">
-  <div class="modal">
-    <div class="modal-title">Add Custom Item</div>
-    
-    <div class="form-row">
-      <div class="form-field"><label>Name</label><input type="text" id="citm-name" placeholder="Item name..."></div>
-      <div class="form-field"><label>Type</label>
-        <select id="citm-type">
-          <option>Weapon</option><option>Armor</option><option>Flame</option>
-          <option>Soul</option><option>Core</option>
-          <option>Artifact</option><option>Utility Item</option><option>Cultivation Pill</option>
-        </select>
-      </div>
-    </div>
-    <div class="form-row">
-      <div class="form-field"><label>Rank</label>
-        <select id="citm-rank"><option>D</option><option>C</option><option>B</option><option>A</option><option>S</option><option>Growth</option></select>
-      </div>
-      <div class="form-field"><label>Energy</label>
-        <select id="citm-energy"><option>Qi</option><option>Soul</option><option>Mixed</option><option>Fire / Soul</option><option>Void</option><option>None</option></select>
-      </div>
-    </div>
-    <div class="form-row-3" style="margin-bottom:12px;">
-      <div class="form-field"><label>ATK bonus</label><input type="number" id="citm-b-attack" value="0"></div>
-      <div class="form-field"><label>DEF bonus</label><input type="number" id="citm-b-defense" value="0"></div>
-      <div class="form-field"><label>STR bonus</label><input type="number" id="citm-b-strength" value="0"></div>
-      <div class="form-field"><label>AGI bonus</label><input type="number" id="citm-b-agility" value="0"></div>
-      <div class="form-field"><label>END bonus</label><input type="number" id="citm-b-endurance" value="0"></div>
-      <div class="form-field"><label>INT bonus</label><input type="number" id="citm-b-intelligence" value="0"></div>
-    </div>
-    <!-- Image upload -->
-    <div class="form-field" style="margin-bottom:14px;">
-      <label>Item Image (optional)</label>
-      <div style="display:flex;align-items:center;gap:10px;margin-top:4px;">
-        <label for="citm-img-upload" class="btn" style="cursor:pointer;margin:0;">📷 Upload Image</label>
-        <input type="file" id="citm-img-upload" accept="image/*" style="display:none" onchange="previewCustomItemImg(event)">
-        <button class="btn btn-danger" onclick="clearCustomItemImg()">Clear</button>
-      </div>
-      <div id="citm-img-preview" style="margin-top:8px;display:none;">
-        <img id="citm-img-thumb" src="" style="max-height:80px;border-radius:6px;border:1px solid var(--border);">
-      </div>
-    </div>
-    <div class="btn-row">
-      <button class="btn" onclick="saveCustomItem()">Add Item</button>
-      <button class="btn btn-danger" onclick="closeModal('modal-custom-item')">Cancel</button>
-    </div>
-  </div>
-</div>
-
-
-<!-- Settings Modal -->
-<div class="modal-bg" id="modal-settings">
-  <div class="modal" style="max-width:400px;">
-    <div class="modal-title">⚙ Settings</div>
-    
-
-    <!-- Appearance -->
-    <div style="font-family:'Cinzel',serif;font-size:0.62rem;letter-spacing:0.15em;color:var(--gold-dim);text-transform:uppercase;margin-bottom:12px;">Appearance</div>
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:8px;margin-bottom:20px;">
-      <div>
-        <div style="font-family:'Cinzel',serif;font-size:0.82rem;color:var(--text);">Light Mode</div>
-        <div style="font-size:0.78rem;color:var(--text-dim);margin-top:2px;">Switch to a brighter parchment theme</div>
-      </div>
-      <label class="toggle-switch">
-        <input type="checkbox" id="setting-light-mode" onchange="applySettings()">
-        <span class="toggle-slider"></span>
-      </label>
-    </div>
-
-    <!-- Character Export/Import -->
-    <div style="font-family:'Cinzel',serif;font-size:0.62rem;letter-spacing:0.15em;color:var(--gold-dim);text-transform:uppercase;margin-bottom:12px;">Character Data</div>
-    <div style="padding:12px 14px;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:8px;margin-bottom:20px;">
-      <div style="font-family:'Cinzel',serif;font-size:0.82rem;color:var(--text);margin-bottom:8px;">Export or import your full character save</div>
-      <div style="display:flex;gap:8px;">
-        <button class="btn" onclick="exportCharacter();closeModal('modal-settings')" style="flex:1;">⬇ Export Character</button>
-        <button class="btn btn-soul" onclick="importCharacter();closeModal('modal-settings')" style="flex:1;">⬆ Import Character</button>
-      </div>
-    </div>
-
-    <!-- Language -->
-    <div style="font-family:'Cinzel',serif;font-size:0.62rem;letter-spacing:0.15em;color:var(--gold-dim);text-transform:uppercase;margin-bottom:12px;">Language</div>
-    <div style="padding:12px 14px;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:8px;margin-bottom:20px;">
-      <div style="font-family:'Cinzel',serif;font-size:0.82rem;color:var(--text);margin-bottom:8px;">Skill &amp; Companion Descriptions</div>
-      <div style="display:flex;gap:8px;">
-        <button id="lang-en-btn" class="btn" onclick="setLanguage('en')" style="flex:1;">🇬🇧 English</button>
-        <button id="lang-de-btn" class="btn" onclick="setLanguage('de')" style="flex:1;opacity:0.5;">🇩🇪 Deutsch</button>
-      </div>
-    </div>
-
-    <div class="btn-row" style="margin-top:4px;">
-      <button class="btn" onclick="closeModal('modal-settings')">Done</button>
-    </div>
-  </div>
-</div>
-
-
-<!-- Delete Character Modal -->
-<div class="modal-bg" id="modal-delete-char">
-  <div class="modal" style="max-width:380px;">
-    <div class="modal-title" style="color:#f87171;">⚠ Delete Character</div>
-    
-    <p style="font-size:0.95rem;color:var(--text);margin-bottom:6px;">Are you sure you want to delete</p>
-    <p style="font-family:'Cinzel',serif;font-size:1rem;color:var(--gold);margin-bottom:16px;" id="delete-char-name"></p>
-    <p style="font-size:0.85rem;color:var(--text-dim);margin-bottom:20px;">This will permanently remove all data for this character including stats, skills, inventory, and maps.</p>
-    <div class="btn-row">
-      <button class="btn btn-danger" onclick="deleteCharacter()" style="flex:1;">🗑 Delete Forever</button>
-      <button class="btn" onclick="closeModal('modal-delete-char')" style="flex:1;">Cancel</button>
-    </div>
-  </div>
-</div>
-
-<!-- Hidden file inputs for export/import -->
-<input type="file" id="import-items-input" accept=".json" style="display:none" onchange="handleItemsImport(event)">
-<input type="file" id="import-char-input"  accept=".json" style="display:none" onchange="handleCharImport(event)">
-
-<!-- Create Custom Dao Modal -->
-<div class="modal-bg" id="modal-custom-dao">
-  <div class="modal" style="max-width:460px;">
-    <div class="modal-title" style="color:var(--gold);">✦ Create Your Dao</div>
-    <div class="form-field" style="margin-bottom:12px;">
-      <label>Dao Name</label>
-      <input type="text" id="custom-dao-name" placeholder="The Dao of ...">
-    </div>
-    <div class="form-field" style="margin-bottom:14px;">
-      <label>Description</label>
-      <textarea id="custom-dao-desc" rows="3" placeholder="Describe the nature of your Dao..."></textarea>
-    </div>
-    <div class="form-field" style="margin-bottom:14px;">
-      <label>Dao Color (accent)</label>
-      <select id="custom-dao-color">
-        <option value="#c9a84c">Gold</option>
-        <option value="#06b6d4">Cyan</option>
-        <option value="#8b5cf6">Purple</option>
-        <option value="#10b981">Jade</option>
-        <option value="#ef4444">Crimson</option>
-        <option value="#f97316">Orange</option>
-        <option value="#e0f2fe">Ice White</option>
-        <option value="#ff6b6b">Chaos Red</option>
-      </select>
-    </div>
-    <div class="btn-row">
-      <button class="btn" onclick="saveCustomDao()">✦ Forge This Dao</button>
-      <button class="btn btn-danger" onclick="closeModal('modal-custom-dao')">Cancel</button>
-    </div>
-  </div>
-</div>
-
-<!-- Login Overlay -->
-<div id="login-overlay" style="
-  position:fixed;inset:0;background:var(--ink);z-index:10000;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
-  padding:24px;">
-  <div style="font-family:'Cinzel Decorative',serif;font-size:1.4rem;color:var(--gold);
-    text-shadow:0 0 30px rgba(201,168,76,0.5);margin-bottom:8px;">⚡ Dao Chronicle</div>
-  <div style="background:var(--panel);border:1px solid var(--border-bright);border-radius:10px;
-    padding:28px;width:100%;max-width:360px;position:relative;">
-    <div style="font-family:'Cinzel',serif;font-size:0.75rem;letter-spacing:0.15em;
-      color:var(--gold-dim);text-transform:uppercase;margin-bottom:18px;text-align:center;">
-      Enter the Dao</div>
-    <div style="margin-bottom:12px;">
-      <label style="font-family:'Cinzel',serif;font-size:0.62rem;letter-spacing:0.1em;
-        color:var(--text-dim);text-transform:uppercase;display:block;margin-bottom:4px;">Email</label>
-      <input type="email" id="login-email" placeholder="your@email.com"
-        style="width:100%;" autocomplete="email" onkeydown="if(event.key==='Enter')doLogin()">
-    </div>
-    <div style="margin-bottom:18px;">
-      <label style="font-family:'Cinzel',serif;font-size:0.62rem;letter-spacing:0.1em;
-        color:var(--text-dim);text-transform:uppercase;display:block;margin-bottom:4px;">Password</label>
-      <input type="password" id="login-password" placeholder="••••••••"
-        style="width:100%;" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
-    </div>
-    <button onclick="doLogin()" id="login-submit-btn" style="width:100%;padding:10px;
-      background:rgba(201,168,76,0.12);border:1px solid var(--border-bright);
-      color:var(--gold);font-family:'Cinzel',serif;font-size:0.75rem;
-      letter-spacing:0.12em;text-transform:uppercase;border-radius:6px;cursor:pointer;
-      transition:all 0.2s;" onmouseover="this.style.background='rgba(201,168,76,0.25)'"
-      onmouseout="this.style.background='rgba(201,168,76,0.12)'">
-      Enter
-    </button>
-    <div id="login-error" style="color:#f87171;font-size:0.8rem;text-align:center;
-      margin-top:10px;display:none;font-family:'Crimson Pro',serif;"></div>
-  </div>
-</div>
-
-<!-- Loading overlay -->
-<div id="loading-overlay" style="
-  position:fixed;inset:0;background:var(--ink);z-index:9999;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;">
-  <div style="font-family:'Cinzel Decorative',serif;font-size:1.4rem;color:var(--gold);
-    text-shadow:0 0 30px rgba(201,168,76,0.5);">⚡ Dao Chronicle</div>
-  <div style="width:160px;height:3px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden;">
-    <div id="loading-bar" style="height:100%;width:0%;background:linear-gradient(90deg,var(--qi),var(--gold));
-      border-radius:2px;transition:width 0.4s ease;"></div>
-  </div>
-  <div id="loading-msg" style="font-family:'Cinzel',serif;font-size:0.65rem;
-    letter-spacing:0.2em;color:var(--text-dim);text-transform:uppercase;">Awakening the Dao…</div>
-</div>
-
-<!-- Plaque Detail Modal -->
-<div class="modal-bg" id="modal-plaque">
-  <div class="modal" style="max-width:620px;">
-    <div class="modal-title" id="plaque-modal-name" style="color:var(--gold);font-size:1rem;"></div>
-    <div id="plaque-modal-img-wrap"></div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;" id="plaque-modal-badges"></div>
-    <div style="font-size:0.88rem;color:var(--text);margin-bottom:8px;" id="plaque-modal-desc"></div>
-    <div class="plaque-lore" id="plaque-modal-lore"></div>
-    <div class="btn-row" style="margin-top:16px;">
-      <button class="btn btn-danger" onclick="closeModal('modal-plaque')">Close</button>
-    </div>
-  </div>
-</div>
-
-<script src="app.js"></script>
+function act(a,v){
+ const f={med:()=>med(v),eat:()=>eat(+v),tab:()=>{tab=v;fade=true},sub:()=>{sub=v;fade=true},
+  light:()=>{light=!light;try{localStorage.setItem('daoLight',light?'1':'0')}catch(e){}},
+  hunt:()=>startFight(+v),atk:()=>turn(v),brew:()=>craft(+v),buy:()=>buy(v),gear:()=>gearBuy(v),dao:()=>comp(v),
+  login:()=>auth('login'),signup:()=>auth('signup'),logout:()=>sb&&sb.auth.signOut(),
+  reset:()=>{if(rs){s=fresh();fight=null;logs=['A new life begins.'];rs=false;tab='char';sub='ov'}else rs=true}}[a];
+ if(a!=='reset')rs=false;if(f)f();if(!['tab','sub','light','login','signup','logout'].includes(a))save();render()}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='em'||e.target.id==='pw'))act('login')});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a,b.dataset.v)});
+if(sb)sb.auth.onAuthStateChange((ev,ses)=>{const was=user&&user.id;user=ses?ses.user:null;if(!user)cs='';
+ if(user&&(ev==='INITIAL_SESSION'||ev==='SIGNED_IN'))setTimeout(pull,0);if((user&&user.id)!==was)render()});
+render();
+</script>
 </body>
 </html>
