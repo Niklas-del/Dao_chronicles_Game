@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Dao Chronicle: Ascent</title>
-<meta name="claude:search" content="A single-player xianxia cultivation RPG that runs in the browser. Meditate to raise Qi and Soul cultivation through thirteen stages, explore fog-covered maps of the Murim lands and a Demonic World beyond the gate, travel between pins, hunt in turn-based fights, brew pills in alchemy, join sects and clans such as Wudgang, Mount Hua and the Tang Clan, and comprehend ten Daos. Dark ink and gold look with Qi cyan and Soul violet, plus a light mode. Progress saves in the browser. Similar to idle cultivation games.">
+<meta name="claude:search" content="A single-player xianxia cultivation RPG that runs in the browser. Meditate to raise Qi and Soul cultivation through sixteen stages, explore fog-covered maps of the Murim lands and a Demonic World beyond the gate, travel between pins, hunt in turn-based fights, brew pills in alchemy, join sects and clans such as Wudgang, Mount Hua and the Tang Clan, and comprehend ten Daos. Dark ink and gold look with Qi cyan and Soul violet, plus a light mode. Progress saves in the browser. Similar to idle cultivation games.">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,500;1,300;1,400&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <link rel="stylesheet" href="style.css">
@@ -42,7 +42,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 <script>
 const KEY='daoChronicleSP3';
 const DAOS=['fire','water','earth','wind','thunder','void','life','death','space','time'],AK=[...DAOS,'grand'];
-const ST=['Mortal','Beginner','Veteran','Master','Expert','Sage','Lord','Monarch','Immortal','Saint','Earth God','Sky God','Dao Completion'];
+const ST=['Mortal','Beginner','Veteran','Master','Expert','Sage','Lord','Monarch','Immortal','Saint','Earth God','Sky God','Heavenly Sovereign','Primordial','Dao Ancestor','Dao Completion'];
 const SUB=['Early','Mid','Late','Peak'],SA=[0,.25,.5,.75];
 const DD={fire:['🔥','#f97316','The Dao of heat, destruction, and rebirth through flame.'],water:['💧','#06b6d4','The Dao of flow, adaptability, and unstoppable erosion.'],earth:['🪨','#78716c','The Dao of endurance, stability, and unshakeable foundation.'],wind:['🌪','#a3e635','The Dao of freedom, speed, and unseen force.'],thunder:['⚡','#eab308','The Dao of judgment, power, and heaven’s wrath.'],void:['🌑','#6366f1','The Dao of emptiness, potential, and the space between all things.'],life:['🌿','#10b981','The Dao of growth, healing, and the endless cycle of existence.'],death:['💀','#64748b','The Dao of endings, transformation, and the silence beyond.'],space:['🌌','#8b5cf6','The Dao of distance, dimension, and the fabric of reality.'],time:['⏳','#ec4899','The Dao of past, future, and the eternal present moment.'],grand:['∞','#c9a84c','The Dao of Everything. The origin and end of all paths.']};
 const KL={str:'Strength',agi:'Agility',end:'Endurance',int:'Intelligence',qs:'Qi Strength',qd:'Qi Defense',ss:'Soul Strength',sd:'Soul Defense'};
@@ -101,7 +101,7 @@ function H(){const m=stats().hp;if(s.hp==null)s.hp=m;s.hp=Math.min(s.hp,m);retur
 const need=t=>Math.round(10*1.5**s[t+'S']);
 function adv(t,p){s[t+'P']+=p;let up=false;
  while(s[t+'P']>=need(t)){s[t+'P']-=need(t);up=true;
-  if(s[t+'U']<3)s[t+'U']++;else if(s[t+'S']<12){s[t+'S']++;s[t+'U']=0}else{s[t+'P']=need(t)-1;break}}
+  if(s[t+'U']<3)s[t+'U']++;else if(s[t+'S']<15){s[t+'S']++;s[t+'U']=0}else{s[t+'P']=need(t)-1;break}}
  return up}
 function med(t){if(fight)return;const up=adv(t,.6**s[t+'S']);const k=t==='q'?'qi':'soul';s[k]=Math.min(1e4,s[k]+10);s.day++;s.hp=null;
  if(Math.random()<.2){s.ins++;say('Meditation brings a flash of insight.')}else say('You meditate until dawn and recover fully.');
@@ -122,7 +122,7 @@ function comp(k){const lv=s.dao[k],c=(lv+1)*2;if(lv>=10)return;
  if(k==='grand'&&!DAOS.every(d=>s.dao[d]>=10))return say('Master all ten Daos first.');
  if(s.ins<c)return say(`You need ${c} insight.`);s.ins-=c;s.dao[k]++;say(`${nm(k)} deepens to level ${lv+1}.`)}
 
-const EH=[1.24, 2.6, 5.5, 11.5, 18.8, 22.8, 27.5, 29.2, 50.9, 53.7, 56.8, 73.6, 76.6],EA=[1.36, 2.2, 3.6, 5.88, 11.3, 13.6, 16.3, 17.3, 26.5, 28.5, 30.5, 38.5, 41.4];
+const EH=[1.24, 2.6, 5.5, 11.5, 18.8, 22.8, 27.5, 29.2, 50.9, 53.7, 56.8, 73.6, 82, 113, 145, 205],EA=[1.36, 2.2, 3.6, 5.88, 11.3, 13.6, 16.3, 17.3, 26.5, 28.5, 30.5, 38.5, 42.7, 45.7, 46.9, 49.9];
 const MAPS={murim:{w:2212,h:1659,n:'The Murim Lands'},demon:{w:1659,h:2212,n:'The Demonic World'}};
 const WN=[
 ['murim','Murim Crossroads',1120,905,0,'Road Bandit','The crossroads where every road of the martial world meets.','riverside pinewood eastmount'],
@@ -149,18 +149,18 @@ const WN=[
 ['floating','Floating Ruins',2045,470,12,'Heaven Devourer','Ruins drifting above the Demonic Realm.','ewatch'],
 ['wwatch','Western Watchtower',535,450,9,'Tower Sentinel','A dark watchtower on the gate side of the Demonic World.','pagoda heartcrystal frostpeaks','demon'],
 ['ewatch','Eastern Watchtower',1240,450,10,'Tower Executioner','A twin watchtower facing the ruins side.','pagoda heartcrystal pyramid1','demon'],
-['pagoda','Demon Lord’s Pagoda',860,250,12,'Demon Lord Avatar','A towering purple pagoda ruling the dark mountains.','','demon'],
-['heartcrystal','Heart Crystal',880,800,11,'Crystal Guardian','A glowing relic that hums with stolen qi.','frosttemple demontree pyramid2','demon'],
+['pagoda','Demon Lord’s Pagoda',860,250,15,'Demon Lord Avatar','A towering purple pagoda ruling the dark mountains.','','demon'],
+['heartcrystal','Heart Crystal',880,800,13,'Crystal Guardian','A glowing relic that hums with stolen qi.','frosttemple demontree pyramid2','demon'],
 ['frostpeaks','Frost Crystal Peaks',150,700,9,'Ice Wraith','Snowy peaks veined with cold blue crystal.','frosttemple','demon'],
 ['frosttemple','Frozen Temple',200,1000,10,'Frozen Monk','A lonely temple frozen onto a glacier peak.','glacier','demon'],
 ['glacier','Glacier Cliffs',110,1320,10,'Glacier Fiend','Sheer ice cliffs above the crimson lake.','bloodlakew','demon'],
 ['pyramid1','Sunscar Pyramid',1575,600,10,'Sand Mummy','A pyramid in a desert of cracked earth and stone spires.','pyramid2','demon'],
 ['pyramid2','Stepped Tomb',1570,890,11,'Tomb Guardian','An ancient stepped tomb among the spires.','demontree','demon'],
-['demontree','Nightbloom Grove',1380,1300,11,'Grove Horror','A colossal purple tree that feeds on the land.','bloodlakee','demon'],
+['demontree','Nightbloom Grove',1380,1300,13,'Grove Horror','A colossal purple tree that feeds on the land.','bloodlakee','demon'],
 ['bloodlakew','Western Blood Lake',230,1920,11,'Lake Serpent','A crimson lake where sea serpents coil.','bonemarsh','demon'],
-['bloodlakee','Dragon Lake',1180,1930,12,'Blood Dragon','A crimson lake ruled by a purple dragon.','dragongrave','demon'],
-['bonemarsh','Bone Marsh Manor',710,2050,11,'Bone Wraith','A ruined manor sinking into a swamp of bones.','dragongrave','demon'],
-['dragongrave','Dragon Graveyard',980,2085,12,'Skeletal Wyrm','The skeletons of ancient dragons rot in the marsh.','','demon'],
+['bloodlakee','Dragon Lake',1180,1930,14,'Blood Dragon','A crimson lake ruled by a purple dragon.','dragongrave','demon'],
+['bonemarsh','Bone Marsh Manor',710,2050,12,'Bone Wraith','A ruined manor sinking into a swamp of bones.','dragongrave','demon'],
+['dragongrave','Dragon Graveyard',980,2085,14,'Skeletal Wyrm','The skeletons of ancient dragons rot in the marsh.','','demon'],
 ].map(([id,n,x,y,t,e,d,l,m])=>({id,n,x,y,t,e,d,m:m||'murim',l:l?l.split(' '):[]}));
 const WB=Object.fromEntries(WN.map(q=>[q.id,q]));
 WN.forEach(q=>q.l.forEach(o=>{if(!WB[o].l.includes(q.id))WB[o].l.push(q.id)}));
@@ -325,7 +325,7 @@ function render(){
  const ae=document.activeElement,k=ae&&ae.dataset&&ae.dataset.a?`[data-a="${ae.dataset.a}"][data-v="${ae.dataset.v}"]`:null,tb=$('tab-bar'),sx=tb?tb.scrollLeft:0;
  const subs=`<div class="char-sub-tabs">${[['ov','☯ Overview'],['dao','∞ Dao']].map(([k2,t])=>`<button class="char-sub-tab-btn${sub===k2?' active':''}" data-a="sub" data-v="${k2}">${t}</button>`).join('')}</div>`;
  const pg={char:()=>subs+(sub==='ov'?ov():daoTab()),stats:statsTab,map:mapTab,npc:npcTab,sect:sectTab,combat:combatTab,shop:shopTab,alch:alchTab,acct:acctTab}[tab]();
- const fin=s.dao.grand>=10?panel('✦ The Path Is Complete',note('You have comprehended the Dao of Everything. You may keep wandering.')):'';
+ const fin=s.dao.grand>=10&&s.qS>=15&&s.sS>=15&&s.qU>=3&&s.sU>=3?panel('✦ The Path Is Complete',note('You have reached Dao Completion on both paths and comprehended the Dao of Everything. You may keep wandering.')):'';
  const chron=panel('📜 Chronicle',logs.map((l,i)=>`<div class="skill-desc"${i?'':' style="color:var(--text);"'}>${l}</div>`).join(''));
  $('app').innerHTML=head()+tabs()+`<div id="main-content"><div class="tab-panel active${fade?'':' nofade'}">${fin}${pg}${chron}</div></div>`;
  fade=false;const nt=$('tab-bar');if(nt)nt.scrollLeft=sx;
