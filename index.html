@@ -47,23 +47,74 @@ const SUB=['Early','Mid','Late','Peak'],SA=[0,.25,.5,.75];
 const DD={fire:['🔥','#f97316','The Dao of heat, destruction, and rebirth through flame.'],water:['💧','#06b6d4','The Dao of flow, adaptability, and unstoppable erosion.'],earth:['🪨','#78716c','The Dao of endurance, stability, and unshakeable foundation.'],wind:['🌪','#a3e635','The Dao of freedom, speed, and unseen force.'],thunder:['⚡','#eab308','The Dao of judgment, power, and heaven’s wrath.'],void:['🌑','#6366f1','The Dao of emptiness, potential, and the space between all things.'],life:['🌿','#10b981','The Dao of growth, healing, and the endless cycle of existence.'],death:['💀','#64748b','The Dao of endings, transformation, and the silence beyond.'],space:['🌌','#8b5cf6','The Dao of distance, dimension, and the fabric of reality.'],time:['⏳','#ec4899','The Dao of past, future, and the eternal present moment.'],grand:['∞','#c9a84c','The Dao of Everything. The origin and end of all paths.']};
 const KL={str:'Strength',agi:'Agility',end:'Endurance',int:'Intelligence',qs:'Qi Strength',qd:'Qi Defense',ss:'Soul Strength',sd:'Soul Defense'};
 const DC={fire:{qs:3,str:2},water:{sd:3,end:2},earth:{qd:3,end:3},wind:{agi:5,qs:1},thunder:{qs:4,agi:2},void:{ss:4,sd:2},life:{end:4,ss:2},death:{ss:3,qs:2},space:{agi:3,int:3},time:{int:4,sd:2},grand:{str:5,agi:5,end:5,int:5,qs:8,qd:8,ss:8,sd:8}};
-const INGS=[['Moon Dew Essence','Essence','Common',400],['Spirit Nebel Dew','Essence','Common',400],['Life Spring Water','Essence','Common',350],['Thunder Root','Root','Common',600],['Iron Blood Fungus','Herb','Common',450],['Bodhi Leaf','Herb','Uncommon',300],['Frostlotus Petal','Flower','Uncommon',500],['Earth Core Shard','Crystal','Uncommon',700],['Spirit Flame Crystal','Crystal','Rare',1200],['Dragon Blood Herb','Herb','Rare',2000],['Dreamlotus Extract','Flower','Rare',2200],['Void Crystal','Crystal','Rare',1800],['Demon Core Fragment','Crystal','Rare',2500],['Heaven Silk Thread','Material','Epic',5000],['Phoenix Feather Ash','Ash','Epic',8000]].map(([n,c,r,p])=>({n,c,r,p,t:{Common:0,Uncommon:1,Rare:2,Epic:3}[r]}));
+const INGS=[['Moon Dew Essence','Essence','Common',400],['Spirit Nebel Dew','Essence','Common',400],['Life Spring Water','Essence','Common',350],['Thunder Root','Root','Common',600],['Iron Blood Fungus','Herb','Common',450],['Bodhi Leaf','Herb','Uncommon',300],['Frostlotus Petal','Flower','Uncommon',500],['Earth Core Shard','Crystal','Uncommon',700],['Spirit Flame Crystal','Crystal','Rare',1200],['Dragon Blood Herb','Herb','Rare',2000],['Dreamlotus Extract','Flower','Rare',2200],['Void Crystal','Crystal','Rare',1800],['Demon Core Fragment','Crystal','Rare',2500],['Heaven Silk Thread','Material','Epic',5000],['Phoenix Feather Ash','Ash','Epic',8000],
+['Redroot','Root','Common',380,'murim riverside coast'],
+['Tiger Bone Powder','Bone','Common',500,'pinewood mounthua unorthforest'],
+['Enlightenment Tea Leaf','Herb','Uncommon',700,'westpagoda frosttemple wudgang'],
+['Mirror Lotus Seed','Fruit','Uncommon',900,'westpagoda frostpeaks mounthua'],
+['Thunder Beetle Shell','Shell','Uncommon',800,'eastmount tang eastpagoda'],
+['Roc Feather','Feather','Uncommon',900,'frostpeaks wwatch ewatch'],
+['Iron Ox Marrow','Bone','Uncommon',950,'southpagoda pyramid1 namgung'],
+['Sutra Ink','Scroll','Rare',2000,'royalcity palace northpagoda'],
+['Venom Gland','Venom','Rare',1800,'tang unorthforest demonborder'],
+['Blood Lotus','Flower','Rare',2600,'democult bloodlakew purpletree'],
+['Ghost Lotus','Flower','Rare',2400,'bonemarsh glacier pyramid2'],
+['Dragon Scale','Scale','Rare',3200,'bloodlakee dragongrave heartcrystal'],
+['Heaven Cipher Fragment','Scroll','Epic',6500,'portal pagoda floating'],
+['Dao Fruit','Fruit','Epic',9000,'demontree demonpeaks pagoda']].map(([n,c,r,p,g])=>({n,c,r,p,t:{Common:0,Uncommon:1,Rare:2,Epic:3}[r],sig:g?g.split(' '):null}));
 const RC=[
-{n:'Mind Cultivation Pill',i:[['Bodhi Leaf',2],['Moon Dew Essence',1]],p:90,m:0,pt:2,tr:'s'},
-{n:'Qi Boosting Pill',i:[['Thunder Root',1],['Iron Blood Fungus',1],['Moon Dew Essence',1]],p:90,m:1,pt:2,tr:'q'},
-{n:'Body Refinement Pill',i:[['Dragon Blood Herb',1],['Iron Blood Fungus',2]],p:85,m:1,pt:3,tr:'q',st:{str:2,end:2}},
-{n:'Soul Clarity Pill',i:[['Bodhi Leaf',2],['Dreamlotus Extract',1],['Moon Dew Essence',2]],p:70,m:2,pt:4,tr:'s'},
-{n:'Crimson Flame Burst Pill',i:[['Spirit Flame Crystal',2],['Dragon Blood Herb',1]],p:60,m:3,pt:4,tr:'q'},
-{n:'Glacial Soul Pill',i:[['Frostlotus Petal',2],['Dreamlotus Extract',1]],p:60,m:3,pt:4,tr:'s'},
-{n:'Bodhi Insight Core',i:[['Bodhi Leaf',2],['Dreamlotus Extract',1],['Spirit Nebel Dew',1]],p:65,m:4,pt:5,tr:'s',st:{int:3}},
-{n:'Phoenix Fire Essence Dan',i:[['Phoenix Feather Ash',1],['Spirit Flame Crystal',1],['Dragon Blood Herb',1]],p:35,m:5,pt:8,tr:'q'},
-{n:'Void Transcendence Pill',i:[['Void Crystal',2],['Heaven Silk Thread',1],['Phoenix Feather Ash',1]],p:25,m:6,pt:12,tr:'b'}];
+['Mind Cultivation Pill','cult',0,90,'Bodhi Leaf:2,Moon Dew Essence:1',{pt:2,tr:'s'}],
+['Qi Gathering Pill','cult',0,90,'Redroot:2,Iron Blood Fungus:1',{pt:2,tr:'q'}],
+['Qi Boosting Pill','cult',1,90,'Thunder Root:1,Iron Blood Fungus:1,Moon Dew Essence:1',{pt:2,tr:'q'}],
+['Soul Clarity Pill','cult',2,70,'Bodhi Leaf:2,Dreamlotus Extract:1,Moon Dew Essence:2',{pt:4,tr:'s'}],
+['Thunder Marrow Pill','cult',2,75,'Thunder Root:2,Thunder Beetle Shell:1,Iron Blood Fungus:1',{pt:4,tr:'q'}],
+['Crimson Flame Burst Pill','cult',3,60,'Spirit Flame Crystal:2,Dragon Blood Herb:1',{pt:4,tr:'q'}],
+['Glacial Soul Pill','cult',3,60,'Frostlotus Petal:2,Dreamlotus Extract:1',{pt:4,tr:'s'}],
+['Twin Lotus Pill','cult',3,55,'Frostlotus Petal:1,Blood Lotus:1,Dreamlotus Extract:1',{pt:5,tr:'b'}],
+['Bodhi Insight Core','cult',4,65,'Bodhi Leaf:2,Dreamlotus Extract:1,Spirit Nebel Dew:1',{pt:5,tr:'s'}],
+['Earthshaker Pill','cult',4,55,'Earth Core Shard:3,Iron Ox Marrow:1,Spirit Flame Crystal:1',{pt:6,tr:'q'}],
+['Phoenix Fire Essence Dan','cult',5,35,'Phoenix Feather Ash:1,Spirit Flame Crystal:1,Dragon Blood Herb:1',{pt:8,tr:'q'}],
+['Dreamlotus Soul Dan','cult',5,40,'Dreamlotus Extract:3,Mirror Lotus Seed:2,Ghost Lotus:1',{pt:8,tr:'s'}],
+['Void Transcendence Pill','cult',6,25,'Void Crystal:2,Heaven Silk Thread:1,Phoenix Feather Ash:1',{pt:12,tr:'b'}],
+['Nine Dragon Qi Pill','cult',7,30,'Dragon Scale:2,Spirit Flame Crystal:3,Heaven Silk Thread:1',{pt:14,tr:'q',e:900}],
+['Immortal Soul Elixir','cult',8,28,'Ghost Lotus:2,Dreamlotus Extract:3,Heaven Silk Thread:1',{pt:16,tr:'s',e:1200}],
+['Saint Marrow Dan','cult',9,26,'Void Crystal:3,Dragon Scale:2,Phoenix Feather Ash:1',{pt:18,tr:'b',e:1600}],
+['Earth Pulse Dan','cult',10,24,'Earth Core Shard:4,Dragon Scale:2,Heaven Silk Thread:2',{pt:20,tr:'q',e:2100}],
+['Heaven Mirror Pill','cult',11,22,'Dreamlotus Extract:4,Heaven Cipher Fragment:1,Phoenix Feather Ash:1',{pt:22,tr:'s',e:2800}],
+['Sovereign Heart Pill','cult',12,20,'Void Crystal:4,Dao Fruit:1,Phoenix Feather Ash:2',{pt:25,tr:'b',e:3700}],
+['Primordial Chaos Pill','cult',13,18,'Demon Core Fragment:4,Dao Fruit:1,Heaven Silk Thread:2',{pt:28,tr:'q',e:4900}],
+['Dao Origin Pill','cult',14,15,'Void Crystal:5,Heaven Cipher Fragment:2,Dao Fruit:2',{pt:30,tr:'b',e:6500}],
+['Body Refinement Pill','body',1,85,'Dragon Blood Herb:1,Iron Blood Fungus:2',{st:{str:3,end:3}}],
+['Tiger Might Pill','body',3,70,'Tiger Bone Powder:3,Iron Blood Fungus:1,Thunder Root:1',{st:{str:8}}],
+['Iron Bone Pill','body',3,70,'Iron Ox Marrow:2,Earth Core Shard:1,Life Spring Water:1',{st:{end:8}}],
+['Wind Step Pill','body',3,70,'Roc Feather:2,Thunder Root:1,Moon Dew Essence:1',{st:{agi:8}}],
+['Clear Mind Pill','body',3,70,'Mirror Lotus Seed:2,Enlightenment Tea Leaf:1,Bodhi Leaf:1',{st:{int:8}}],
+['Dragon Might Pill','body',8,45,'Dragon Scale:2,Tiger Bone Powder:3,Demon Core Fragment:1',{st:{str:20}}],
+['Adamant Bone Pill','body',8,45,'Iron Ox Marrow:3,Dragon Scale:1,Earth Core Shard:3',{st:{end:20}}],
+['Cloud Walker Pill','body',8,45,'Roc Feather:4,Void Crystal:1,Frostlotus Petal:2',{st:{agi:20}}],
+['Heaven Eye Pill','body',8,45,'Mirror Lotus Seed:3,Sutra Ink:1,Dreamlotus Extract:2',{st:{int:20}}],
+['Dao Seed Pill','insight',2,70,'Enlightenment Tea Leaf:2,Bodhi Leaf:1',{ins:12}],
+['Enlightenment Pill','insight',5,50,'Sutra Ink:1,Enlightenment Tea Leaf:3,Dreamlotus Extract:1',{ins:45}],
+['Heaven Revelation Pill','insight',9,35,'Sutra Ink:2,Heaven Cipher Fragment:1,Dreamlotus Extract:2',{ins:140}],
+['Dao Heart Pill','insight',12,25,'Heaven Cipher Fragment:2,Dao Fruit:1,Phoenix Feather Ash:1',{ins:450}],
+['Minor Healing Pill','heal',0,90,'Redroot:2,Life Spring Water:1',{heal:.35}],
+['Greater Healing Pill','heal',3,75,'Redroot:3,Life Spring Water:2,Dragon Blood Herb:1',{heal:.7}],
+['Phoenix Rebirth Pill','heal',8,40,'Phoenix Feather Ash:1,Redroot:3,Blood Lotus:1',{heal:1}],
+['Battle Fury Pill','buff',2,75,'Thunder Beetle Shell:1,Thunder Root:1,Redroot:1',{buff:[1.4,4]}],
+['Dragon Spirit Pill','buff',6,55,'Dragon Scale:1,Blood Lotus:1,Spirit Flame Crystal:1',{buff:[1.8,4]}],
+['Iron Skin Pill','ward',2,75,'Iron Ox Marrow:1,Earth Core Shard:1,Iron Blood Fungus:1',{ward:[.5,3]}],
+['Adamantine Skin Pill','ward',6,55,'Dragon Scale:1,Iron Ox Marrow:2,Earth Core Shard:2',{ward:[.7,4]}],
+['Venom Coat Pill','dot',4,60,'Venom Gland:1,Thunder Beetle Shell:1,Redroot:1',{dot:[.35,4]}]
+].map(([n,k,m,p,i,x])=>({n,k,m,p,i:i.split(',').map(z=>{const q=z.split(':');return[q[0],+q[1]]}),...x}));
+const rEff=r=>r.e||r.pt*2**r.m;
+const rDesc=r=>({cult:()=>`+${+rEff(r).toFixed(1)} ${TL[r.tr]} points and +${50*r.pt} ${r.tr==='q'?'Qi':r.tr==='s'?'Soul':'Qi and Soul'} power`,body:()=>Object.entries(r.st).map(([k,v])=>`+${v} ${KL[k]}`).join(', ')+' for good, up to 5 times',insight:()=>`+${r.ins} insight`,heal:()=>`heals ${Math.round(r.heal*100)}% of your health`,buff:()=>`+${Math.round((r.buff[0]-1)*100)}% damage for ${r.buff[1]} turns, used in combat`,ward:()=>`blocks ${Math.round(r.ward[0]*100)}% of the next ${r.ward[1]} hits, used in combat`,dot:()=>`poisons the enemy for ${r.dot[1]} turns, ${Math.round(r.dot[0]*100)}% of your Qi strength each, used in combat`})[r.k]();
+const combatPill=r=>['heal','buff','ward','dot'].includes(r.k);
 const TL={q:'Qi',s:'Soul',b:'Qi and Soul'};
-const CE={Herb:'🌿',Crystal:'💎',Flower:'🌸',Essence:'💧',Ash:'🪶',Root:'🌱',Material:'🧵'};
+const CE={Herb:'🌿',Crystal:'💎',Flower:'🌸',Essence:'💧',Ash:'🪶',Root:'🌱',Material:'🧵',Bone:'🦴',Feather:'🕊️',Scale:'🐉',Fruit:'🍑',Scroll:'📜',Venom:'🧪',Shell:'🐚'};
 const GEAR={iron:{n:'Iron Sword',sl:'weapon',p:600,qs:6},jade:{n:'Jade Blade',sl:'weapon',p:3000,qs:25},hide:{n:'Hide Robe',sl:'armor',p:600,qd:6},mantle:{n:'Spirit Mantle',sl:'armor',p:3000,qd:25},lamp:{n:'Soul Lantern',sl:'soul',p:1200,ss:6,sd:3},pearl:{n:'Moon Pearl',sl:'soul',p:6000,ss:25,sd:12},splitter:{n:'Heaven Splitter',sl:'weapon',p:15000,qs:90},aegis:{n:'Celestial Aegis',sl:'armor',p:15000,qd:90},heart:{n:'Dao Heart Orb',sl:'soul',p:20000,ss:90,sd:45}};
 const $=id=>document.getElementById(id),cap=x=>x[0].toUpperCase()+x.slice(1),nm=k=>k==='grand'?'The Dao':cap(k)+' Dao';
 
-function fresh(){return{day:1,loc:'murim',disc:['murim'],exp:{},am:0,npcs:[],sect:null,con:0,spent:0,clan:null,ccon:0,cspent:0,skills:[],gold:500,ins:0,wins:0,qS:0,qU:0,qP:0,sS:0,sU:0,sP:0,qi:0,soul:0,hp:null,core:{str:10,agi:10,end:10,int:10},ing:{'Bodhi Leaf':2,'Moon Dew Essence':1},pills:{},gear:{},dao:Object.fromEntries(AK.map(k=>[k,0]))}}
+function fresh(){return{day:1,loc:'murim',disc:['murim'],exp:{},am:0,npcs:[],sect:null,con:0,spent:0,clan:null,ccon:0,cspent:0,skills:[],tol:{},gold:500,ins:0,wins:0,qS:0,qU:0,qP:0,sS:0,sU:0,sP:0,qi:0,soul:0,hp:null,core:{str:10,agi:10,end:10,int:10},ing:{'Bodhi Leaf':2,'Moon Dew Essence':1},pills:{},gear:{},dao:Object.fromEntries(AK.map(k=>[k,0]))}}
 function load(){try{const r=localStorage.getItem(KEY);if(r)return Object.assign(fresh(),JSON.parse(r))}catch(e){}return fresh()}
 function store(){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
 function save(){s.ts=Date.now();store();push()}
@@ -106,9 +157,15 @@ function adv(t,p){s[t+'P']+=p;let up=false;
 function med(t){if(fight)return;const up=adv(t,.6**s[t+'S']);const k=t==='q'?'qi':'soul';s[k]=Math.min(1e4,s[k]+10);s.day++;s.hp=null;
  if(Math.random()<.2){s.ins++;say('Meditation brings a flash of insight.')}else say('You meditate until dawn and recover fully.');
  if(up)say(`Breakthrough! Your ${t==='q'?'Qi':'Soul'} reaches ${ST[s[t+'S']]}, ${SUB[s[t+'U']]} stage.`)}
-function eat(i){const r=RC[i];if(!s.pills[r.n])return;if(r.st)for(const k in r.st)s.core[k]+=r.st[k];s.pills[r.n]--;if(!s.pills[r.n])delete s.pills[r.n];
+function eat(i){const r=RC[i];if(!r||!s.pills[r.n])return;
+ if(r.k==='buff'||r.k==='ward'||r.k==='dot')return say('That pill is meant for combat.');
+ if(r.k==='body'&&(s.tol[r.n]||0)>=5)return say('Your body can take no more of that pill.');
+ s.pills[r.n]--;if(!s.pills[r.n])delete s.pills[r.n];
+ if(r.k==='heal'){const mx=stats().hp,h=Math.round(mx*r.heal);H();s.hp=Math.min(mx,s.hp+h);return say(`${r.n} restores ${h} health.`)}
+ if(r.k==='insight'){s.ins+=r.ins;return say(`${r.n} brings ${r.ins} insight.`)}
+ if(r.k==='body'){s.tol[r.n]=(s.tol[r.n]||0)+1;for(const k in r.st)s.core[k]+=r.st[k];return say(`${r.n} reshapes your body: ${Object.entries(r.st).map(([k,v])=>`+${v} ${KL[k]}`).join(', ')}.`)}
  const ts=r.tr==='b'?['q','s']:[r.tr];let up=false;
- ts.forEach(t=>{up=adv(t,r.pt*2**r.m)||up;const k=t==='q'?'qi':'soul';s[k]=Math.min(1e4,s[k]+50*r.pt)});
+ ts.forEach(t=>{up=adv(t,rEff(r))||up;const k=t==='q'?'qi':'soul';s[k]=Math.min(1e4,s[k]+50*r.pt)});
  say(up?`${r.n} consumed. You break through!`:`${r.n} consumed. Your cultivation deepens.`)}
 function craft(i){const r=RC[i];
  if(s.qS<r.m)return say(`Requires ${ST[r.m]} Qi cultivation.`);
@@ -194,7 +251,7 @@ function explore(){if(fight)return;const i=s.loc,r=WB[i];s.day++;
  const x=Math.random();
  if(x<.25){say(`While exploring ${r.n}, a ${r.e} ambushes you!`);startFight(r.t,r.e);tab='combat';fade=true}
  else if(x<.6){const g=Math.round((30+Math.random()*60)*1.45**r.t*goldMul());s.gold+=g;say(`You search ${r.n} and find ${g} gold.`)}
- else if(x<.8){const p=INGS.filter(q=>q.t<=Math.min(r.t,3)),it=p[Math.floor(Math.random()*p.length)];s.ing[it.n]=(s.ing[it.n]||0)+1;say(`You gather ${it.n} near ${r.n}.`)}
+ else if(x<.8){const sg=INGS.filter(q=>q.sig&&q.sig.includes(i)),p=INGS.filter(q=>!q.sig&&q.t<=Math.min(r.t,3)),it=sg.length&&Math.random()<.5?sg[Math.floor(Math.random()*sg.length)]:p[Math.floor(Math.random()*p.length)];s.ing[it.n]=(s.ing[it.n]||0)+1;say(`You gather ${it.n} near ${r.n}.`)}
  else say(`You wander around ${r.n} and learn its paths.`)
  const hid=SEC.filter(q=>q.at===i&&!s.npcs.includes(q.id));
  if(hid.length&&Math.random()<.15){s.npcs.push(hid[0].id);say(`You discover ${hid[0].n} at the ${hid[0].loc}!`)}}
@@ -224,7 +281,7 @@ function joinSect(id){const o=OB[id],m=Math.max(0,WB[o.home].t-2),sl=slotOf(o);
   warnJoin=null;s.skills=[];s.sect='demon';s.con=0;s.spent=0;s.clan=null;s.ccon=0;s.cspent=0;return say(`You swear yourself to the ${o.n}. Your old ties are cut.`)}
  if(s[sl])return say(`You already belong to a ${sl}.`);
  s[sl]=id;if(sl==='sect'){s.con=0;s.spent=0}else{s.ccon=0;s.cspent=0}say(`You join the ${o.n} as ${RKN[0]}.`)}
-function redeem(sl){const c=sl==='clan'?'ccon':'con',sp=sl==='clan'?'cspent':'spent';if(!s[sl]||s[c]-s[sp]<20)return say('Not enough contribution.');const p=RC.filter(r=>r.m<=s.qS),r=p[Math.floor(Math.random()*p.length)];s[sp]+=20;s.pills[r.n]=(s.pills[r.n]||0)+1;say(`The ${sl} vault grants a ${r.n}.`)}
+function redeem(sl){const c=sl==='clan'?'ccon':'con',sp=sl==='clan'?'cspent':'spent';if(!s[sl]||s[c]-s[sp]<20)return say('Not enough contribution.');const p=RC.filter(r=>r.k==='cult'&&r.m<=s.qS),r=p[Math.floor(Math.random()*p.length)];s[sp]+=20;s.pills[r.n]=(s.pills[r.n]||0)+1;say(`The ${sl} vault grants a ${r.n}.`)}
 function migrate(){const o=s.sect&&OB[s.sect];if(o&&slotOf(o)==='clan'){if(!s.clan){s.clan=s.sect;s.ccon=s.con;s.cspent=s.spent}s.sect=null;s.con=0;s.spent=0}}
 function startFight(t,nm2,sp){if(fight)return;const k=2**t,hp=Math.round(40*k*EH[t]*(1+Math.random()*.4));
  fight={t,sp,n:nm2||'Wanderer',hp,mx:hp,atk:8*k*EA[t],def:3*k*1.2**t};say(`A ${fight.n} blocks your path.`)}
@@ -241,6 +298,12 @@ function turn(a){if(!fight)return;const st=stats(),f=fight,r=()=>.85+Math.random
   if(e.weak)f.weak=[e.weak[0],e.weak[1]+1];
   if(e.self)s.hp=Math.max(1,s.hp-Math.round(st.hp*e.self));
   f.cd[a]=sk.cd+1}
+ else if(String(a).startsWith('p:')){const pl=RC[+String(a).slice(2)];if(!pl||!s.pills[pl.n]||!combatPill(pl))return;
+  s.pills[pl.n]--;if(!s.pills[pl.n])delete s.pills[pl.n];
+  if(pl.k==='heal'){const h=Math.round(st.hp*pl.heal);s.hp=Math.min(st.hp,s.hp+h);say(`${pl.n} restores ${h} health.`)}
+  else if(pl.k==='buff'){f.buff=[pl.buff[0],pl.buff[1]+1];say(`${pl.n} fills you with fury.`)}
+  else if(pl.k==='dot'){f.dot=[Math.max(1,Math.round(st.qs*pl.dot[0])),pl.dot[1]];say(`${pl.n} coats your strikes in venom.`)}
+  else{f.ward=[pl.ward[0],pl.ward[1]];say(`${pl.n} hardens your skin.`)}}
  else if(a==='q'){dd=dealt((st.qs*r()-f.def*.3)*bm);say(`Your Qi strike hits for ${dd}.`)}
  else if(a==='s'){dd=dealt((st.ss*r()-f.def*.15)*bm);say(`Your soul strike pierces for ${dd}.`)}
  else if(a==='g'){s.hp=Math.min(st.hp,s.hp+Math.round(st.hp*.08));say('You brace and steady your breath.')}
@@ -258,7 +321,9 @@ function turn(a){if(!fight)return;const st=stats(),f=fight,r=()=>.85+Math.random
  if(s.hp<=0)lose()}
 function win(){const t=fight.t,g=Math.round((100+Math.random()*100)*1.45**t*goldMul());
  s.gold+=g;s.ins+=fight.sp?t+3:1+Math.floor(t/2);s.wins++;if(s.sect)s.con+=t+1;if(s.clan)s.ccon+=t+1;s.qi=Math.min(1e4,s.qi+5*(t+1));s.soul=Math.min(1e4,s.soul+5*(t+1));
- let drop='';if(!fight.sp&&Math.random()<.75){const tt=Math.min(t,3),p=INGS.filter(i=>i.t===tt||(i.t<tt&&Math.random()<.4)),it=p[Math.floor(Math.random()*p.length)];s.ing[it.n]=(s.ing[it.n]||0)+1;drop=`, and found ${it.n}`}
+ let drop='';if(!fight.sp){const sg=INGS.filter(i=>i.sig&&i.sig.includes(s.loc));
+ if(sg.length&&Math.random()<.4){const it=sg[Math.floor(Math.random()*sg.length)];s.ing[it.n]=(s.ing[it.n]||0)+1;drop=`, and found ${it.n}`}
+ else if(Math.random()<.75){const tt=Math.min(t,3),p=INGS.filter(i=>!i.sig&&(i.t===tt||(i.t<tt&&Math.random()<.4))),it=p[Math.floor(Math.random()*p.length)];s.ing[it.n]=(s.ing[it.n]||0)+1;drop=`, and found ${it.n}`}}
  say(`Victory! +${g} gold, +${fight.sp?t+3:1+Math.floor(t/2)} insight${drop}.`);fight=null}
 function lose(){const l=fight.sp?0:Math.floor(s.gold*.25);s.gold-=l;s.day++;s.hp=null;fight=null;say(`You fall in battle. You lose ${l} gold and wake at dawn.`)}
 
@@ -281,7 +346,7 @@ function cult(){const[h,m]=H();
  return panel('⚡ Cultivation',`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">${col('q')}${col('s')}</div>${hpBar(h,m,'Health')}`)}
 
 function ov(){
- const pills=Object.keys(s.pills).length?RC.map((r,i)=>s.pills[r.n]?`<div class="item-card"><div class="item-header"><div class="item-name">${r.n} ×${s.pills[r.n]}</div>${btn('eat',i,'Consume',0,'sm')}</div><div class="item-effect">+${+(r.pt*2**r.m).toFixed(1)} ${TL[r.tr]} points</div></div>`:'').join(''):'<div class="empty-state">No pills yet. Brew some in Alchemy.</div>';
+ const pills=Object.keys(s.pills).length?RC.map((r,i)=>{if(!s.pills[r.n])return'';const co=r.k==='buff'||r.k==='ward'||r.k==='dot',mx=r.k==='body'&&(s.tol[r.n]||0)>=5;return`<div class="item-card"><div class="item-header"><div class="item-name">${r.n} ×${s.pills[r.n]}</div>${btn('eat',i,co?'Combat only':mx?'Maxed':'Consume',co||mx,'sm')}</div><div class="item-effect">${rDesc(r)}${r.k==='body'?` (${s.tol[r.n]||0} of 5 taken)`:''}</div></div>`}).join(''):'<div class="empty-state">No pills yet. Brew some in Alchemy.</div>';
  const pouch=Object.keys(s.ing).length?`<div style="display:flex;flex-wrap:wrap;gap:8px;">${Object.entries(s.ing).map(([n,q])=>`<span class="pouch-tag">${IC(n)} ${n} <span class="pouch-tag-qty">×${q}</span></span>`).join('')}</div>`:'<div class="empty-state">Your pouch is empty.</div>';
  const slots=['weapon','armor','soul'].map(sl=>{const g=GEAR[s.gear[sl]];return`<div class="equip-slot${g?' filled':''}"><div class="equip-slot-icon">${{weapon:'🗡',armor:'🛡',soul:'🔮'}[sl]}</div><div class="equip-slot-name">${g?g.n:cap(sl)}</div></div>`}).join('');
  return cult()
@@ -320,7 +385,7 @@ function mapTab(){
  const ms=Object.keys(MAPS).filter(k=>s.disc.some(i=>WB[i].m===k)),sw=ms.length>1?`<div class="btn-row" style="margin:0 0 12px;">${ms.map(k=>btn('mview',k,MAPS[k].n,0,mk===k?'btn-qi sm':'sm')).join('')}</div>`:'';
  return panel('🗺 '+M.n,sw+`<div class="map-wrap"><img src="${mk==='demon'?MAPSRC2:MAPSRC}" alt="${M.n}">${svg}${pins}</div>`+note('Only the lands you have found are lit. Travel along known paths, then explore a place to uncover new pins.'))
  +panel('📍 '+n.n,`<div class="skill-card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;"><div style="flex:1;min-width:0;"><div class="skill-name">${here?'You are here':'Selected pin'}</div><div class="skill-desc">${n.d} Home of the ${n.e}, suited to ${ST[n.t]} cultivators.</div>${here?prog:''}</div><div style="display:flex;flex-direction:column;gap:6px;">${acts}</div></div></div>${org}${npcs}`)}
-const ingCard=(i,d)=>{const p=Math.round(i.p*d);return`<div class="shop-card"><div class="shop-card-name">${CE[i.c]} ${i.n}</div><div class="shop-card-desc"><span class="rarity-${i.r.toLowerCase()}">${i.r}</span> ${i.c.toLowerCase()}. You hold ${s.ing[i.n]||0}.</div><div class="shop-card-footer"><span class="shop-price">${p.toLocaleString()} Gold</span><span class="shop-qty-row">${btn('buy',i.n+'|1|'+d,'×1',s.gold<p,'sm')}${btn('buy',i.n+'|5|'+d,'×5',s.gold<p*5,'sm')}</span></div></div>`};
+const ingCard=(i,d)=>{const p=Math.round(i.p*d);return`<div class="shop-card"><div class="shop-card-name">${CE[i.c]} ${i.n}</div><div class="shop-card-desc"><span class="rarity-${i.r.toLowerCase()}">${i.r}</span> ${i.c.toLowerCase()}. You hold ${s.ing[i.n]||0}.${i.sig?` Drops near ${i.sig.slice(0,3).map(x=>WB[x].n).join(', ')}.`:''}</div><div class="shop-card-footer"><span class="shop-price">${p.toLocaleString()} Gold</span><span class="shop-qty-row">${btn('buy',i.n+'|1|'+d,'×1',s.gold<p,'sm')}${btn('buy',i.n+'|5|'+d,'×5',s.gold<p*5,'sm')}</span></div></div>`};
 function npcTab(){const x=SEC.find(q=>q.id===cur);if(!x)return mapTab();let b;
  if(x.k==='shop')b=note(`${x.n} offers ingredients at ${Math.round((1-x.a)*100)}% off.`)+grid(220,INGS.filter(i=>i.t>=x.b).map(i=>ingCard(i,x.a)).join(''));
  else if(x.k==='alch'){const c=800*(s.am+1)**2;b=note(`The hermit trains your alchemy. Each level adds 2% success to every brew. Mastery: ${s.am} / 10.`)+(s.am>=10?'<div class="empty-state">Nothing left to teach you.</div>':btn('train','',`Train (${c.toLocaleString()} Gold)`,s.gold<c))}
@@ -336,8 +401,8 @@ function sectTab(){if(!s.sect&&!s.clan)return mapTab();
  return one('sect')+one('clan')}
 function combatTab(){const[h,m]=H();
  if(fight){const f=fight,cd=id=>(f.cd&&f.cd[id])||0,chip=a=>a.filter(Boolean).map(x=>`<span class="pouch-tag">${x}</span>`).join('');
- const ks=s.skills.map(id=>SK[id]).filter(Boolean);
- return panel('⚔ '+f.n,`<div class="cultivation-display" style="margin-bottom:0;"><div class="cultivation-stage" style="font-size:1.1rem;">${f.n}</div>${hpBar(f.hp,f.mx,'Enemy Health')}<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">${chip([f.stun&&'💫 Stunned',f.dot&&`☠ Poisoned (${f.dot[1]})`,f.weak&&`⬇ Weakened (${f.weak[1]})`])}</div></div>${hpBar(h,m,'Your Health')}<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">${chip([f.buff&&`🔥 Empowered +${Math.round((f.buff[0]-1)*100)}% (${f.buff[1]})`,f.ward&&`🛡 Warded ${Math.round(f.ward[0]*100)}% (${f.ward[1]})`])}</div><div class="btn-row">${btn('atk','q','Qi Strike',0,'btn-qi')}${btn('atk','s','Soul Strike',0,'btn-soul')}${btn('atk','g','Guard and Recover')}</div>${ks.length?`<div class="panel-title" style="margin-top:16px;">Techniques</div><div class="btn-row" style="margin-top:6px;">${ks.map(x=>btn('atk',x.id,x.n+(cd(x.id)?` (${cd(x.id)})`:''),cd(x.id)>0,'sm')).join('')}</div>${ks.map(x=>`<div class="skill-desc" style="margin-top:4px;"><b>${x.n}:</b> ${skDesc(x.e)}. Cooldown ${x.cd}.</div>`).join('')}`:''}`)}
+ const ks=s.skills.map(id=>SK[id]).filter(Boolean),cp=RC.map((r,i)=>combatPill(r)&&s.pills[r.n]?btn('atk','p:'+i,`${r.n} ×${s.pills[r.n]}`,0,'sm'):'').join('');
+ return panel('⚔ '+f.n,`<div class="cultivation-display" style="margin-bottom:0;"><div class="cultivation-stage" style="font-size:1.1rem;">${f.n}</div>${hpBar(f.hp,f.mx,'Enemy Health')}<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">${chip([f.stun&&'💫 Stunned',f.dot&&`☠ Poisoned (${f.dot[1]})`,f.weak&&`⬇ Weakened (${f.weak[1]})`])}</div></div>${hpBar(h,m,'Your Health')}<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">${chip([f.buff&&`🔥 Empowered +${Math.round((f.buff[0]-1)*100)}% (${f.buff[1]})`,f.ward&&`🛡 Warded ${Math.round(f.ward[0]*100)}% (${f.ward[1]})`])}</div><div class="btn-row">${btn('atk','q','Qi Strike',0,'btn-qi')}${btn('atk','s','Soul Strike',0,'btn-soul')}${btn('atk','g','Guard and Recover')}</div>${cp?`<div class="panel-title" style="margin-top:16px;">Pills</div><div class="btn-row" style="margin-top:6px;">${cp}</div>`:''}${ks.length?`<div class="panel-title" style="margin-top:16px;">Techniques</div><div class="btn-row" style="margin-top:6px;">${ks.map(x=>btn('atk',x.id,x.n+(cd(x.id)?` (${cd(x.id)})`:''),cd(x.id)>0,'sm')).join('')}</div>${ks.map(x=>`<div class="skill-desc" style="margin-top:4px;"><b>${x.n}:</b> ${skDesc(x.e)}. Cooldown ${x.cd}.</div>`).join('')}`:''}`)}
  return panel('⚔ Combat',note('No enemy in sight. Visit the Map to hunt or explore.')+hpBar(h,m,'Health')+`<div class="btn-row">${btn('hunt','','Hunt at '+WB[s.loc].n+' again',0,'btn-danger')}${btn('explore','','Explore again')}${btn('tab','map','Open Map')}</div>`)}
 
 function shopTab(){
@@ -347,12 +412,11 @@ function shopTab(){
  return panel('🏪 Ingredients',gold+grid(220,ing))+panel('🔮 Treasures',grid(220,gear))}
 
 function alchTab(){
- const cards=RC.map((r,i)=>{const ok=s.qS>=r.m&&r.i.every(([n,q])=>(s.ing[n]||0)>=q),col={q:'var(--qi)',s:'var(--soul)',b:'var(--gold)'}[r.tr];
-  const extra=r.st?', '+Object.entries(r.st).map(([k,v])=>`+${v} ${KL[k]}`).join(', '):'';
+ const secs=[['🧘 Cultivation pills',r=>r.k==='cult'],['💪 Body pills',r=>r.k==='body'],['✦ Insight pills',r=>r.k==='insight'],['⚔ Combat pills',combatPill]];
+ const card=(r,i)=>{const ok=s.qS>=r.m&&r.i.every(([n,q])=>(s.ing[n]||0)>=q),col=r.k==='cult'?{q:'var(--qi)',s:'var(--soul)',b:'var(--gold)'}[r.tr]:{body:'var(--jade)',insight:'var(--gold)'}[r.k]||'var(--crimson)';
   const tags=r.i.map(([n,q])=>{const h=s.ing[n]||0;return`<span class="ingr-tag ${h>=q?'have':'missing'}">${n} ×${q}${h>=q?'':` (${h})`}</span>`}).join('');
-  return`<div class="recipe-card" style="--recipe-color:${col};"><div class="recipe-name">${r.n}</div><div class="recipe-effect">+${+(r.pt*2**r.m).toFixed(1)} ${TL[r.tr]} points${extra}. ${Math.min(98,r.p+alchB())}% success, needs ${ST[r.m]} Qi.</div><div class="recipe-ingredients">${tags}</div>${btn('brew',i,'Brew',!ok)}</div>`}).join('');
- return panel('⚗ Alchemy',note('Combine ingredients into pills. A failed brew still consumes everything.')+grid(280,cards))}
-
+  return`<div class="recipe-card" style="--recipe-color:${col};"><div class="recipe-name">${r.n}</div><div class="recipe-effect">${rDesc(r)}. ${Math.min(98,r.p+alchB())}% success, needs ${ST[r.m]} Qi.</div><div class="recipe-ingredients">${tags}</div>${btn('brew',i,'Brew',!ok)}</div>`};
+ return panel('⚗ Alchemy',note(`Combine ingredients into pills. A failed brew still consumes everything. Your skill adds +${alchB()}% success.`))+secs.map(([t,fn])=>panel(t,grid(280,RC.map((r,i)=>fn(r)?card(r,i):'').join('')))).join('')}
 function acctTab(){
  if(!sb)return panel('☁ Cloud Save',note('Cloud saves are unavailable here. Progress still saves in this browser.'));
  if(user)return panel('☁ Cloud Save',note(`Signed in as ${user.email}. Progress uploads a few seconds after each action.`)+`<div class="power-val" id="cs" style="margin-bottom:12px;">${cs}</div><div class="btn-row" style="margin-top:0;">${btn('logout','','Sign out',0,'btn-danger')}</div>`);
