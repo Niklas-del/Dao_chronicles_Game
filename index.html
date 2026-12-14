@@ -114,7 +114,7 @@ const CE={Herb:'🌿',Crystal:'💎',Flower:'🌸',Essence:'💧',Ash:'🪶',Roo
 const GEAR={iron:{n:'Iron Sword',sl:'weapon',p:600,qs:6},steel:{n:'Steel Saber',sl:'weapon',p:1500,qs:14},jade:{n:'Jade Blade',sl:'weapon',p:3000,qs:25},spiritblade:{n:'Spirit-Forged Blade',sl:'weapon',p:9000,qs:36},hide:{n:'Hide Robe',sl:'armor',p:600,qd:6},scalevest:{n:'Scale Vest',sl:'armor',p:1500,qd:14},mantle:{n:'Spirit Mantle',sl:'armor',p:3000,qd:25},mountainplate:{n:'Mountain Plate',sl:'armor',p:9000,qd:36},lamp:{n:'Soul Lantern',sl:'soul',p:1200,ss:6,sd:3},jadependant:{n:'Jade Pendant',sl:'soul',p:2500,ss:14,sd:8},pearl:{n:'Moon Pearl',sl:'soul',p:6000,ss:25,sd:12},starorb:{n:'Star Orb',sl:'soul',p:12000,ss:34,sd:18}};
 const $=id=>document.getElementById(id),cap=x=>x[0].toUpperCase()+x.slice(1),nm=k=>k==='grand'?'The Dao':cap(k)+' Dao';
 
-function fresh(){return{day:1,loc:'murim',disc:['murim'],exp:{},am:0,npcs:[],sect:null,con:0,spent:0,clan:null,ccon:0,cspent:0,skills:[],tol:{},own:[],books:[],gold:500,ins:0,wins:0,qS:0,qU:0,qP:0,sS:0,sU:0,sP:0,qi:0,soul:0,hp:null,core:{str:10,agi:10,end:10,int:10},ing:{'Bodhi Leaf':2,'Moon Dew Essence':1},pills:{},gear:{},dao:Object.fromEntries(AK.map(k=>[k,0]))}}
+function fresh(){return{day:1,loc:'murim',disc:['murim'],exp:{},am:0,npcs:[],sect:null,con:0,spent:0,clan:null,ccon:0,cspent:0,skills:[],tol:{},own:[],books:[],ally:null,acon:0,aspent:0,gold:500,ins:0,wins:0,qS:0,qU:0,qP:0,sS:0,sU:0,sP:0,qi:0,soul:0,hp:null,core:{str:10,agi:10,end:10,int:10},ing:{'Bodhi Leaf':2,'Moon Dew Essence':1},pills:{},gear:{},dao:Object.fromEntries(AK.map(k=>[k,0]))}}
 function load(){try{const r=localStorage.getItem(KEY);if(r)return Object.assign(fresh(),JSON.parse(r))}catch(e){}return fresh()}
 function store(){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
 function save(){s.ts=Date.now();store();push()}
@@ -142,7 +142,7 @@ const L=t=>2**s[t+'S']+SA[s[t+'U']];
 function stats(){
  const ql=L('q'),sl=L('s'),qm=1+Math.min(1e4,s.qi)/1e4,sm=1+Math.min(1e4,s.soul)/1e4;
  const gb=k=>{const eq=Object.values(s.gear).filter(id=>id&&GEAR[id]&&meets(GEAR[id])),ss=eq.map(id=>GEAR[id].set).filter(Boolean);let t=eq.reduce((a,id)=>a+(GEAR[id][k]||0),0);if(eq.length===3&&ss.length===3&&ss.every(x=>x===ss[0]))t*=1.1;return t};
- const bon=k=>gb(k)+AK.reduce((a,d)=>a+(DC[d][k]||0)*s.dao[d],0)+(s.sect?(SECTB[s.sect][1][k]||0)*(rk()+1):0)+(s.clan?(SECTB[s.clan][1][k]||0)*(rkc()+1):0);
+ const bon=k=>gb(k)+AK.reduce((a,d)=>a+(DC[d][k]||0)*s.dao[d],0)+(s.sect?(SECTB[s.sect][1][k]||0)*(rk()+1):0)+(s.clan?(SECTB[s.clan][1][k]||0)*(rkc()+1):0)+(s.ally?(SECTB[s.ally][1][k]||0)*(rka()+1):0);
  const c={};['str','agi','end','int'].forEach(k=>c[k]=s.core[k]+bon(k));
  const raw={str:c.str,agi:c.agi,end:c.end,int:c.int,qs:(c.str+c.end)/2+bon('qs'),qd:(c.end+c.agi)/2+bon('qd'),ss:(c.int+c.str)/2+bon('ss'),sd:(c.int+c.end)/2+bon('sd')};
  const trk={str:'q',agi:'q',end:'q',int:'s',qs:'q',qd:'q',ss:'s',sd:'s'},lv={q:ql,s:sl},mu={q:qm,s:sm},o={};
@@ -180,7 +180,7 @@ function comp(k){const lv=s.dao[k],c=(lv+1)*2;if(lv>=10)return;
  if(k==='grand'&&!DAOS.every(d=>s.dao[d]>=10))return say('Master all ten Daos first.');
  if(s.ins<c)return say(`You need ${c} insight.`);s.ins-=c;s.dao[k]++;say(`${nm(k)} deepens to level ${lv+1}.`)}
 
-const EH=[1.24, 2.6, 5.5, 11.5, 29.3, 36.3, 43.8, 47.1, 80.4, 86.8, 93.5, 116, 122, 163, 229, 303],EA=[1.36, 2.2, 3.6, 5.88, 10.9, 14.2, 16.8, 17.7, 28.9, 32.1, 33.1, 42, 42, 48.6, 48.8, 55.1];
+const EH=[1.24, 2.6, 5.5, 11.5, 32.1, 40.7, 47.4, 53.5, 89.1, 93.5, 102, 124, 132, 185, 243, 332],EA=[1.36, 2.2, 3.6, 5.88, 10.7, 13.9, 17.2, 17.4, 28.3, 30.9, 32.3, 42.5, 43.1, 46.1, 48.6, 53.7];
 const MAPS={murim:{w:2212,h:1659,n:'The Murim Lands'},demon:{w:1659,h:2212,n:'The Demonic World'}};
 const WN=[
 ['murim','Murim Crossroads',1120,905,0,'Road Bandit','The crossroads where every road of the martial world meets.','riverside pinewood eastmount'],
@@ -224,6 +224,8 @@ const WN=[
 ['oldgarrison','Abandoned Garrison',1455,1240,4,'Deserter Captain','A fort whose soldiers never came home.','unorthforest tang','murim','garrisonspear ironcuirass bone'],
 ['archive','Ruined Archive',330,245,5,'Book Wraith','A sealed archive of the old empire.','royalcity','murim','brushblade silkrobe insight'],
 ['ghostvillage','Ghost Village',1895,1205,6,'Wailing Ghost','A village whose people left in one night.','eastpagoda namgung','murim','wailingsaber shroud pharma'],
+['allyhq','Murim Alliance Headquarters',610,1150,5,'Alliance Enforcer','A fortified hall where the righteous sects pledge themselves to one another.','wudgang mounthua','murim'],
+['heavenhall','Heavenly Alliance Hall',1650,1075,6,'Heavenly Assassin','A hidden hall where the unorthodox gather under one banner.','tang unorthforest','murim'],
 ].map(([id,n,x,y,t,e,d,l,m,ru])=>({id,n,x,y,t,e,d,m:m||'murim',ruin:ru?ru.split(' '):[],l:l?l.split(' '):[]}));
 const WB=Object.fromEntries(WN.map(q=>[q.id,q]));
 WN.forEach(q=>q.l.forEach(o=>{if(!WB[o].l.includes(q.id))WB[o].l.push(q.id)}));
@@ -235,11 +237,30 @@ const ORG=[
 ['demon','Demon Cult','cult','democult','👁',{ss:10,qs:5},'A cult of the Demonic Realm that trades safety for raw power. Joining means leaving every other sect, clan or empire, and you may join none while you serve.'],
 ['namgung','Namgung Clan','clan','namgung','🏰',{str:4,qs:6},'A proud clan of swordsmen from the southeast.'],
 ['jegal','Jegal Clan','clan','northpagoda','🏰',{int:5,ss:4,sd:4},'A clan of strategists who prize cunning above steel.']
+,
+['alliance','Murim Alliance','alliance','allyhq','⚖️',{qs:5,qd:5,end:2},'The Murim Alliance unites the orthodox sects. Only members of an orthodox sect may join, and ties to unorthodox clans are forbidden.'],
+['heavenly','Heavenly Murim Alliance','alliance','heavenhall','🌌',{agi:4,qs:5,sd:3},'The Heavenly Murim Alliance gathers the unorthodox. Only the unaffiliated or members of an unorthodox clan may join, never an orthodox sect or the Demon Cult.']
 ].map(([id,n,k,home,ic,b,d])=>({id,n,k,home,ic,b,d}));
 const OB=Object.fromEntries(ORG.map(o=>[o.id,o]));
 const SECTB=Object.fromEntries(ORG.map(o=>[o.id,[o.n,o.b]]));
 const RKN=['Outer Disciple','Inner Disciple','Core Disciple','Elder','Grand Elder'],TH=[0,25,100,300,800];
-const rk=()=>TH.filter(x=>s.con>=x).length-1,rkc=()=>TH.filter(x=>s.ccon>=x).length-1,slotOf=o=>o.k==='clan'||o.k==='empire'?'clan':'sect';
+const rk=()=>TH.filter(x=>s.con>=x).length-1,rkc=()=>TH.filter(x=>s.ccon>=x).length-1,rka=()=>TH.filter(x=>s.acon>=x).length-1,slotOf=o=>o.k==='clan'||o.k==='empire'?'clan':o.k==='alliance'?'ally':'sect';
+const SLOT={sect:['con','spent'],clan:['ccon','cspent'],ally:['acon','aspent']},conOf=sl=>s[SLOT[sl][0]],haveOf=sl=>s[SLOT[sl][0]]-s[SLOT[sl][1]],rankOf=sl=>TH.filter(x=>conOf(sl)>=x).length-1;
+const AL={wudgang:'orthodox',hua:'orthodox',alliance:'orthodox',tang:'unorthodox',namgung:'unorthodox',heavenly:'unorthodox',jegal:'neutral',royal:'empire',demon:'demonic'};
+const TERR={archive:'empire',palace:'empire',royalcity:'empire',portal:'empire',coast:'orthodox',wudgang:'orthodox',westpagoda:'orthodox',pinewood:'orthodox',mounthua:'orthodox',southpagoda:'orthodox',sunkenshrine:'orthodox',allyhq:'orthodox',eastmount:'unorthodox',tang:'unorthodox',unorthforest:'unorthodox',namgung:'unorthodox',eastpagoda:'unorthodox',oldgarrison:'unorthodox',ghostvillage:'unorthodox',heavenhall:'unorthodox',demonborder:'demon',purpletree:'demon',democult:'demon',demonpeaks:'demon',floating:'demon'};
+const TNAME={empire:'Royal Empire',orthodox:'Orthodox Murim',unorthodox:'Unorthodox Murim',demon:'Demonic Realm',neutral:'Central Murim'};
+const TCOL={empire:'#facc15',orthodox:'#38bdf8',unorthodox:'#fb923c',demon:'#c084fc',neutral:'#e2e8f0'};
+WN.forEach(q=>{q.terr=TERR[q.id]||(q.m==='demon'?'demon':'neutral')});
+function joinWhy(o){const sl=slotOf(o);
+ if(o.k==='cult')return s.sect==='demon'?'You already serve the Demon Cult.':'';
+ if(s.sect==='demon')return 'The Demon Cult tolerates no other allegiance.';
+ if(s[sl])return `You already belong to a ${sl==='ally'?'alliance':sl}.`;
+ if(o.id==='alliance'&&!(s.sect&&AL[s.sect]==='orthodox'))return 'Only members of an orthodox sect may join.';
+ if(o.id==='alliance'&&s.clan&&AL[s.clan]==='unorthodox')return 'The Murim Alliance forbids ties to unorthodox clans.';
+ if(o.id==='heavenly'&&(s.sect||(s.clan&&AL[s.clan]!=='unorthodox')))return 'Only the unaffiliated or members of an unorthodox clan may join.';
+ if(s.ally==='alliance'&&AL[o.id]==='unorthodox')return 'The Murim Alliance forbids ties to unorthodox clans.';
+ if(s.ally==='heavenly'&&(sl==='sect'||AL[o.id]!=='unorthodox'))return 'The Heavenly Murim Alliance accepts only the unaffiliated and unorthodox clans.';
+ return ''}
 const goldMul=()=>s.clan==='royal'?1+.1*(rkc()+1):1;
 const alchB=r=>2*s.am+(s.clan==='tang'?3*(rkc()+1):0)+bk('all')+(r?bk(catOf(r)):0);
 const SEC=[['merchant','riverside','Wandering Merchant','Riverside Docks','shop',.75,0],['smuggler','coast','Coastal Smuggler','Fishing Dock','shop',.8,0],['hermit','westpagoda','Hermit Alchemist','Pagoda Cellar','alch'],['rival','eastmount','Roaming Swordsman','Waterfall Ledge','duel'],['dealer','eastpagoda','Black Market Dealer','Pagoda Bazaar','shop',.7,2],['duelist','portal','Gate Duelist','Island Shrine','duel'],['dunetrader','pyramid1','Dune Trader','Buried Market','shop',.65,2],['crystalduelist','heartcrystal','Crystal Duelist','Crystal Dais','duel'],['smith1','mounthua','Exiled Forgemaster','Collapsed Forge','arms',['cliffsaber','hundredblade']],['smith2','unorthforest','Nameless Bladesmith','Hollow Tree Forge','arms',['shadowfang','nightrain']],['smith3','northpagoda','Sword Collector','Pagoda Cellar','arms',['moonblade','glaive']],['smith4','frostpeaks','Frostforge Hermit','Ice Cave','arms',['glacierfang','rimebite']],['smith5','bloodlakew','Void Armsmaster','Drowned Anvil','arms',['reaper','daoeater']]].map(([id,at,n,loc,k,a,b])=>({id,at,n,loc,k,a,b}));
@@ -270,14 +291,15 @@ tang:[['needles','Hidden Needles',3,{d:1.2,dot:[.4,3]}],['mist','Venom Mist',5,{
 royal:[['edict','Imperial Edict',4,{weak:[.2,3]}],['guard','Golden Guard',5,{ward:[.4,2]}],['seal','Dragon Seal',6,{d:3,drain:.2}]],
 demon:[['siphon','Blood Siphon',3,{d:1.3,drain:.35}],['rend','Soul Rend',4,{d:1.8,ds:'s',pierce:1}],['frenzy','Demonic Frenzy',7,{buff:[1.6,3],self:.15}]],
 namgung:[['heaven','Heaven Sword Strike',3,{d:1.5}],['stance','Sword Stance',6,{buff:[1.25,3],ward:[.3,2]}],['aura','Sword Aura',7,{d:3,pierce:1}]],
-jegal:[['read','Read the Foe',4,{weak:[.3,3],buff:[1.3,3]}],['strat','Stratagem',5,{stun:1,ward:[.4,1]}],['trigram','Eight Trigrams',6,{d:3.5,ds:'s'}]]};
+jegal:[['read','Read the Foe',4,{weak:[.3,3],buff:[1.3,3]}],['strat','Stratagem',5,{stun:1,ward:[.4,1]}],['trigram','Eight Trigrams',6,{d:3.5,ds:'s'}]],
+alliance:[['unity','Unity Strike',3,{d:1.7}],['bulwark','Alliance Bulwark',5,{ward:[.6,2],heal:.1}],['justice','Righteous Judgment',6,{d:2.8,pierce:1}]],
+heavenly:[['ghostfist','Ghost Fist',3,{d:1.6}],['trick','Heavenly Trick',5,{stun:1,weak:[.25,2]}],['heavenpierce','Heaven-Piercing Strike',6,{d:3,pierce:1}]]};
 const SKL=Object.entries(SKO).flatMap(([org,a])=>a.map(([id,n,cd,e],i)=>({id,org,n,cd,e,rk:i,cost:[10,25,50][i]})));
 const SK=Object.fromEntries(SKL.map(x=>[x.id,x]));
 const skDesc=e=>[e.d&&`${e.ds==='s'?'Soul':'Qi'} damage ×${e.d}${e.pierce?', ignores defense':''}`,e.drain&&`heals ${Math.round(e.drain*100)}% of damage dealt`,e.heal&&`heals ${Math.round(e.heal*100)}% health`,e.ward&&`blocks ${Math.round(e.ward[0]*100)}% of the next ${e.ward[1]} hit${e.ward[1]>1?'s':''}`,e.dot&&`${e.dot[1]} turns of damage, ${Math.round(e.dot[0]*100)}% of your strength each`,e.stun&&`stuns for ${e.stun} turn${e.stun>1?'s':''}`,e.buff&&`+${Math.round((e.buff[0]-1)*100)}% damage for ${e.buff[1]} turns`,e.weak&&`enemy deals ${Math.round(e.weak[0]*100)}% less for ${e.weak[1]} turns`,e.self&&`costs ${Math.round(e.self*100)}% health`].filter(Boolean).join('; ');
 function learn(id){const x=SK[id];if(!x||s.skills.includes(id))return;const sl=slotOf(OB[x.org]);if(s[sl]!==x.org)return;
- const r=sl==='sect'?rk():rkc(),have=sl==='sect'?s.con-s.spent:s.ccon-s.cspent;
- if(r<x.rk)return say(`Reach the rank of ${RKN[x.rk]} first.`);if(have<x.cost)return say('Not enough contribution.');
- s[sl==='sect'?'spent':'cspent']+=x.cost;s.skills.push(id);say(`You learn ${x.n}.`)}
+ if(rankOf(sl)<x.rk)return say(`Reach the rank of ${RKN[x.rk]} first.`);if(haveOf(sl)<x.cost)return say('Not enough contribution.');
+ s[SLOT[sl][1]]+=x.cost;s.skills.push(id);say(`You learn ${x.n}.`)}
 const BOOKS={foundations:['Foundations of Alchemy','+3% success on every pill',{all:3}],firesutra:['Cauldron Fire Sutra','+4% success on every pill',{all:4}],heavenly:['Heaven-Defying Refining','+5% success on every pill',{all:5}],hidden:['Manual of Hidden Cultivation','+8% success on cultivation pills',{cult:8}],bone:['Bone and Marrow Treatise','+10% success on body pills',{body:10}],insight:['Sutra of Clear Insight','+10% success on insight pills',{insight:10}],pharma:['Battle Pharmacopeia','+10% success on combat pills',{combat:10}],thrifty:['Thrifty Cauldron Notes','12% chance a brew uses no ingredients',{save:.12}],twin:['Twin Pill Method','10% chance a successful brew gives two pills',{twin:.1}]};
 const addG=(id,n,sl,st,x)=>{GEAR[id]={n,sl,...st,...x}};
 const FST={
@@ -287,14 +309,18 @@ tang:{weapon:{qs:.5,agi:.5},armor:{qd:.5,agi:.3,sd:.2},soul:{ss:.4,agi:.35,sd:.2
 royal:{weapon:{qs:.65,str:.35},armor:{qd:.65,end:.35},soul:{ss:.3,sd:.4,int:.3}},
 demon:{weapon:{qs:.5,ss:.5},armor:{qd:.4,sd:.4,ss:.2},soul:{ss:.6,qs:.25,sd:.15}},
 namgung:{weapon:{qs:.8,str:.2},armor:{qd:.6,str:.25,end:.15},soul:{ss:.35,qs:.35,str:.3}},
-jegal:{weapon:{qs:.4,ss:.4,int:.2},armor:{qd:.4,sd:.4,int:.2},soul:{ss:.4,sd:.3,int:.3}}};
+jegal:{weapon:{qs:.4,ss:.4,int:.2},armor:{qd:.4,sd:.4,int:.2},soul:{ss:.4,sd:.3,int:.3}},
+alliance:{weapon:{qs:.6,str:.2,end:.2},armor:{qd:.6,end:.4},soul:{ss:.3,sd:.4,qd:.3}},
+heavenly:{weapon:{qs:.5,agi:.5},armor:{qd:.4,agi:.3,sd:.3},soul:{ss:.45,agi:.25,sd:.3}}};
 const FN={wudgang:[['Taiji Sword','Wudgang Robe','Pure Yang Amulet'],['Mountain Peak Sword','Cloud Mist Robe','Two Principles Jade'],['Zhenwu Sword','Zhenwu Armor','Zhenwu Heart']],
 hua:[['Plum Blossom Sword','Cliffwalker Vest','Hua Sword Heart'],['Twenty-Four Blossom Blade','Blossom Silk Mail','Cherry Spirit Pendant'],['Hua Sword Saint’s Blade','Hua Saint’s Mantle','Blossom Soul Orb']],
 tang:[['Hidden Needle Bracers','Poison-Proof Cloak','Thousand-Poison Charm'],['Cloud-Piercing Darts','Venomproof Mail','Ten-Thousand Venom Orb'],['Heaven Bolt Launcher','Poison Sovereign Robe','Heartstop Talisman']],
 royal:[['Imperial Dao','Palace Guard Armor','Court Seal'],['Dragon Edict Blade','Dragon Court Armor','Jade Seal of Heaven'],['Emperor’s Sword','Imperial Dragon Robes','Mandate of Heaven']],
 demon:[['Blood Reaver','Demon Hide Cloak','Soul-Eater Charm'],['Crimson Fang Blade','Abyss Scale Mail','Heart of the Abyss'],['Heavenly Demon Scythe','Demon Lord’s Shroud','Demon Core Heart']],
 namgung:[['Namgung Longsword','Clan Plate','Sword Soul Pendant'],['Heaven Sword Edge','Clan Dragon Mail','Sword Spirit Pearl'],['Sword King’s Blade','Sword King’s Armor','Sword King’s Heart']],
-jegal:[['Strategist’s Fan','Scholar’s Robe','Eight Trigram Compass'],['Iron Fan of Plans','Silk Strategist Robe','Heaven Calculation Orb'],['Zhuge Feather Fan','Dragon-Phoenix Robe','Master Plan Seal']]};
+jegal:[['Strategist’s Fan','Scholar’s Robe','Eight Trigram Compass'],['Iron Fan of Plans','Silk Strategist Robe','Heaven Calculation Orb'],['Zhuge Feather Fan','Dragon-Phoenix Robe','Master Plan Seal']],
+alliance:[['Alliance Longsword','Righteous Mail','Banner of Unity'],['Vanguard Blade','Vanguard Plate','Oath Seal'],['Blade of Justice','Armor of Justice','Heart of the Alliance']],
+heavenly:[['Heavenly Fang','Shadow Coat','Heaven Sign Talisman'],['Phantom Edge','Nightwalker Vest','Heavenly Cipher Orb'],['Heaven Wanderer’s Blade','Sky Veil Robe','Banner of the Heavenly Alliance']]};
 Object.entries(FN).forEach(([org,sets])=>sets.forEach((nm,i)=>['weapon','armor','soul'].forEach((sl,j)=>{const B=[36,66,100][i],st={};for(const[k,w]of Object.entries(FST[org][sl]))st[k]=Math.max(1,Math.round(B*w));
  addG(`${org}${i+1}${sl[0]}`,nm[j],sl,st,{src:'faction',org,rk:i+1,set:`${org}${i+1}`,p:[3000,8000,22000][i],cp:[25,60,150][i]})})));
 [['rustblade','Rusted Watchman Blade','weapon',{qs:12,str:4}],['jadecharm','Chipped Jade Charm','soul',{ss:10,sd:6}],['tidemail','Tide-Worn Hauberk','armor',{qd:18,end:8}],['hairpin','Shrine Maiden’s Hairpin','soul',{ss:14,sd:10}],
@@ -316,23 +342,21 @@ const reqTxt=g=>g.rq?` <span style="color:${meets(g)?'var(--jade)':'#f87171'}">N
 function acquire(id,buy,msg){const g=GEAR[id];if(!s.own.includes(id))s.own.push(id);const can=meets(g),eq=can&&(buy||!s.gear[g.sl]);if(eq)s.gear[g.sl]=id;
  say(`${msg}${eq?' It is equipped.':can?' Equip it in the Gear tab.':` You can equip it once you reach ${ST[g.rq]} ${g.rt==='s'?'Soul':'Qi'} cultivation.`}`)}
 function buyGear(v){const[id,mode]=v.split('|'),g=GEAR[id];if(!g||!g.org||s.own.includes(id))return;const o=OB[g.org],sl=slotOf(o);if(s[sl]!==g.org)return say('Join that faction first.');
- const r=sl==='sect'?rk():rkc();if(r<g.rk)return say(`Reach the rank of ${RKN[g.rk]} first.`);
- if(mode==='g'){if(s.gold<g.p)return say('Not enough gold.');s.gold-=g.p}else{const have=sl==='sect'?s.con-s.spent:s.ccon-s.cspent;if(have<g.cp)return say('Not enough contribution.');s[sl==='sect'?'spent':'cspent']+=g.cp}
+ if(rankOf(sl)<g.rk)return say(`Reach the rank of ${RKN[g.rk]} first.`);
+ if(mode==='g'){if(s.gold<g.p)return say('Not enough gold.');s.gold-=g.p}else{if(haveOf(sl)<g.cp)return say('Not enough contribution.');s[SLOT[sl][1]]+=g.cp}
  acquire(id,true,`You acquire ${g.n}.`)}
 function buyArms(id){const x=SEC.find(q=>q.id===cur),g=GEAR[id];if(!x||!x.a||!x.a.includes(id)||!g||s.own.includes(id))return;if(s.gold<g.p)return say('Not enough gold.');s.gold-=g.p;acquire(id,true,`You buy ${g.n}.`)}
 function equip(id){const g=GEAR[id];if(!g||!s.own.includes(id))return;if(!meets(g))return say(`You need ${ST[g.rq]} ${g.rt==='s'?'Soul':'Qi'} cultivation to use ${g.n}.`);s.gear[g.sl]=id;say(`${g.n} equipped.`)}
 function huntHere(){const r=WB[s.loc];startFight(r.t,r.e)}
 function train(){const c=800*(s.am+1)**2;if(s.am>=10)return;if(s.gold<c)return say('Not enough gold.');s.gold-=c;s.am++;say(`The hermit deepens your craft. Alchemy mastery is now ${s.am}.`)}
 function joinSect(id){const o=OB[id],m=Math.max(0,WB[o.home].t-2),sl=slotOf(o);
- if(s.sect==='demon'&&o.k!=='cult')return say('The Demon Cult tolerates no other allegiance.');
+ const why=joinWhy(o);if(why)return say(why);
  if(s.loc!==o.home)return say(`Travel to ${WB[o.home].n} to join.`);
  if(s.qS<m)return say(`They will not take you yet. Return as a ${ST[m]} cultivator.`);
- if(o.k==='cult'){if(s.sect==='demon')return say('You already serve the Demon Cult.');
-  if((s.sect||s.clan)&&warnJoin!==id){warnJoin=id;return say(`Joining the Demon Cult means leaving your ${[s.sect&&'sect',s.clan&&'clan'].filter(Boolean).join(' and ')} for good. Press Join again to confirm.`)}
-  warnJoin=null;s.skills=[];s.sect='demon';s.con=0;s.spent=0;s.clan=null;s.ccon=0;s.cspent=0;return say(`You swear yourself to the ${o.n}. Your old ties are cut.`)}
- if(s[sl])return say(`You already belong to a ${sl}.`);
- s[sl]=id;if(sl==='sect'){s.con=0;s.spent=0}else{s.ccon=0;s.cspent=0}say(`You join the ${o.n} as ${RKN[0]}.`)}
-function redeem(sl){const c=sl==='clan'?'ccon':'con',sp=sl==='clan'?'cspent':'spent';if(!s[sl]||s[c]-s[sp]<20)return say('Not enough contribution.');const p=RC.filter(r=>r.k==='cult'&&r.m<=s.qS),r=p[Math.floor(Math.random()*p.length)];s[sp]+=20;s.pills[r.n]=(s.pills[r.n]||0)+1;say(`The ${sl} vault grants a ${r.n}.`)}
+ if(o.k==='cult'){if((s.sect||s.clan||s.ally)&&warnJoin!==id){warnJoin=id;return say(`Joining the Demon Cult means leaving your ${[s.sect&&'sect',s.clan&&'clan',s.ally&&'alliance'].filter(Boolean).join(' and ')} for good. Press Join again to confirm.`)}
+  warnJoin=null;s.skills=[];s.sect='demon';s.con=0;s.spent=0;s.clan=null;s.ccon=0;s.cspent=0;s.ally=null;s.acon=0;s.aspent=0;return say(`You swear yourself to the ${o.n}. Your old ties are cut.`)}
+ s[sl]=id;s[SLOT[sl][0]]=0;s[SLOT[sl][1]]=0;say(`You join the ${o.n} as ${RKN[0]}.`)}
+function redeem(sl){if(!s[sl]||haveOf(sl)<20)return say('Not enough contribution.');const p=RC.filter(r=>r.k==='cult'&&r.m<=s.qS),r=p[Math.floor(Math.random()*p.length)];s[SLOT[sl][1]]+=20;s.pills[r.n]=(s.pills[r.n]||0)+1;say(`The ${sl==='ally'?'alliance':sl} vault grants a ${r.n}.`)}
 function migrate(){s.own=[...new Set([...(s.own||[]),...Object.values(s.gear||{}).filter(Boolean)])];s.own=s.own.filter(id=>GEAR[id]);for(const k in s.gear)if(!GEAR[s.gear[k]])delete s.gear[k];const o=s.sect&&OB[s.sect];if(o&&slotOf(o)==='clan'){if(!s.clan){s.clan=s.sect;s.ccon=s.con;s.cspent=s.spent}s.sect=null;s.con=0;s.spent=0}}
 function startFight(t,nm2,sp){if(fight)return;const k=2**t,hp=Math.round(40*k*EH[t]*(1+Math.random()*.4));
  fight={t,sp,n:nm2||'Wanderer',hp,mx:hp,atk:8*k*EA[t],def:3*k*1.2**t};say(`A ${fight.n} blocks your path.`)}
@@ -371,7 +395,7 @@ function turn(a){if(!fight)return;const st=stats(),f=fight,r=()=>.85+Math.random
  for(const k in f.cd)if(f.cd[k]>0)f.cd[k]--;
  if(s.hp<=0)lose()}
 function win(){const t=fight.t,g=Math.round((100+Math.random()*100)*1.45**t*goldMul());
- s.gold+=g;s.ins+=fight.sp?t+3:1+Math.floor(t/2);s.wins++;if(s.sect)s.con+=t+1;if(s.clan)s.ccon+=t+1;s.qi=Math.min(1e4,s.qi+5*(t+1));s.soul=Math.min(1e4,s.soul+5*(t+1));
+ s.gold+=g;s.ins+=fight.sp?t+3:1+Math.floor(t/2);s.wins++;if(s.sect)s.con+=t+1;if(s.clan)s.ccon+=t+1;if(s.ally)s.acon+=t+1;s.qi=Math.min(1e4,s.qi+5*(t+1));s.soul=Math.min(1e4,s.soul+5*(t+1));
  let drop='';if(!fight.sp){const sg=INGS.filter(i=>i.sig&&i.sig.includes(s.loc));
  if(sg.length&&Math.random()<.4){const it=sg[Math.floor(Math.random()*sg.length)];s.ing[it.n]=(s.ing[it.n]||0)+1;drop=`, and found ${it.n}`}
  else if(Math.random()<.75){const tt=Math.min(t,3),p=INGS.filter(i=>!i.sig&&(i.t===tt||(i.t<tt&&Math.random()<.4))),it=p[Math.floor(Math.random()*p.length)];s.ing[it.n]=(s.ing[it.n]||0)+1;drop=`, and found ${it.n}`}}
@@ -389,7 +413,7 @@ const hpBar=(h,m,l)=>`<div class="power-bar-group" style="max-width:100%;margin-
 const TABS=[['char','☯','Character'],['stats','📊','Stats'],['map','🗺','Map'],['combat','⚔','Combat'],['shop','🏪','Shop'],['alch','⚗','Alchemy'],['sect','🏯','Faction'],['acct','☁','Account']];
 
 function head(){return`<div id="app-header"><div class="header-title">⚡ Dao Chronicle</div><div class="char-switcher"><span class="char-pill">Day ${s.day}</span><span class="char-pill active">${s.gold.toLocaleString()} Gold</span><span class="char-pill">✦ ${s.ins}</span><button class="btn-add-char" data-a="light" data-v="" title="Toggle light mode" style="font-size:0.9rem;">${light?'☾':'☀'}</button></div></div>`}
-function tabs(){return`<div id="tab-bar">${TABS.filter(x=>x[0]!=='sect'||s.sect||s.clan).map(([k,i,t])=>`<button class="tab-btn${tab===k||(k==='map'&&tab==='npc')?' active':''}" data-a="tab" data-v="${k}"><span class="tab-icon">${i}</span>${t}</button>`).join('')}</div>`}
+function tabs(){return`<div id="tab-bar">${TABS.filter(x=>x[0]!=='sect'||s.sect||s.clan||s.ally).map(([k,i,t])=>`<button class="tab-btn${tab===k||(k==='map'&&tab==='npc')?' active':''}" data-a="tab" data-v="${k}"><span class="tab-icon">${i}</span>${t}</button>`).join('')}</div>`}
 
 function cult(){const[h,m]=H();
  const col=t=>{const q=t==='q',pw=q?s.qi:s.soul,c=q?'qi':'soul',lc=q?'var(--qi-light)':'var(--soul-light)',bg=q?'6,182,212':'139,92,246';
@@ -427,15 +451,15 @@ function mapTab(){
  const sel=WB[pick]||WB[s.loc],mk=mv||sel.m,M=MAPS[mk],w=M.w,h=M.h;
  const D=s.disc.map(i=>WB[i]).filter(a=>a.m===mk),E=[];D.forEach(a=>a.l.forEach(b=>{if(a.id<b&&s.disc.includes(b)&&WB[b].m===mk)E.push([a,WB[b]])}));
  const svg=`<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"><defs><filter id="bl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${w*.027}"/></filter><mask id="fg"><rect width="${w}" height="${h}" fill="white"/><g filter="url(#bl)">${D.map(a=>`<circle cx="${a.x}" cy="${a.y}" r="${w*.113}" fill="black"/>`).join('')}</g></mask></defs><rect width="${w}" height="${h}" fill="rgba(5,7,12,0.9)" mask="url(#fg)"/>${E.map(([a,b])=>`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="rgba(232,201,106,0.85)" stroke-width="${w*.0023}" stroke-dasharray="${w*.0072} ${w*.0054}"/>`).join('')}</svg>`;
- const pins=D.map(a=>{const o=orgAt(a.id);return`<button class="map-pin${a.id===s.loc?' cur':''}${a.id===pick?' sel':''}" style="left:${a.x/w*100}%;top:${a.y/h*100}%;" data-a="pin" data-v="${a.id}" title="${a.n}">${o?o.ic:'●'}<span class="map-pin-label">${a.n}</span></button>`}).join('');
+ const pins=D.map(a=>{const o=orgAt(a.id);return`<button class="map-pin${a.id===s.loc?' cur':''}${a.id===pick?' sel':''}" style="left:${a.x/w*100}%;top:${a.y/h*100}%;${a.id===s.loc?'':`border-color:${TCOL[a.terr]};color:${TCOL[a.terr]};`}" data-a="pin" data-v="${a.id}" title="${a.n}">${o?o.ic:'●'}<span class="map-pin-label">${a.n}</span></button>`}).join('');
  const n=sel.m===mk?sel:(WB[s.loc].m===mk?WB[s.loc]:D[0]),here=n.id===s.loc,hops=route(s.loc,n.id),o=orgAt(n.id),un=n.l.filter(x=>!s.disc.includes(x)).length,p=s.exp[n.id]||0,m=Math.max(0,n.t-2);
  const npcs=SEC.filter(q=>q.at===n.id&&s.npcs.includes(q.id)).map(q=>`<div class="item-card" style="margin-top:8px;"><div class="item-header"><div class="item-name">${q.n}</div>${btn('visit',q.id,'Visit',!here,'sm')}</div><div class="item-effect">${q.loc}</div></div>`).join('');
- const org=o?`<div class="item-card" style="margin-top:8px;"><div class="item-header"><div class="item-name">${o.ic} ${o.n}</div>${s[slotOf(o)]===o.id?'<span class="skill-effect">Member</span>':btn('join',o.id,warnJoin===o.id?'Confirm':'Join',!here||s.qS<m||(o.k==='cult'?s.sect==='demon':(!!s[slotOf(o)]||s.sect==='demon')),'sm')}</div><div class="item-effect">${o.d} ${Object.entries(o.b).map(([k,v])=>`+${v} ${KL[k]}`).join(', ')} per rank. Needs ${ST[m]} cultivation, and you must be here to join. ${o.k==='cult'?'Joining makes you leave every other faction.':`It fills your ${slotOf(o)} slot, and you can hold one sect and one clan.`}</div></div>`:'';
+ const org=o?`<div class="item-card" style="margin-top:8px;"><div class="item-header"><div class="item-name">${o.ic} ${o.n}</div>${s[slotOf(o)]===o.id?'<span class="skill-effect">Member</span>':btn('join',o.id,warnJoin===o.id?'Confirm':'Join',!here||s.qS<m||!!joinWhy(o),'sm')}</div><div class="item-effect">${o.d} ${Object.entries(o.b).map(([k,v])=>`+${v} ${KL[k]}`).join(', ')} per rank. Needs ${ST[m]} cultivation, and you must be here to join. ${o.k==='cult'?'Joining makes you leave every other faction.':`It fills your ${slotOf(o)==='ally'?'alliance':slotOf(o)} slot, and you can hold one sect, one clan and one alliance.`}${joinWhy(o)&&s[slotOf(o)]!==o.id?` <span style="color:#f87171">${joinWhy(o)}</span>`:''}</div></div>`:'';
  const prog=un?`<div class="power-bar-group" style="max-width:100%;margin-top:8px;"><div class="power-bar-label"><span style="color:var(--gold-dim)">Unknown paths from here: ${un}</span><span style="color:var(--text-dim)">${p}%</span></div><div class="power-bar-track"><div class="power-bar-fill" style="width:${p}%;background:linear-gradient(90deg,var(--gold-dim),var(--gold))"></div></div></div>`:'<div class="skill-effect">Every path from here is known.</div>';
  const acts=here?`${btn('explore','','Explore',fight,'sm')}${btn('hunt','','Hunt',fight,'btn-danger sm')}`:btn('travel',n.id,hops==null?'No path':`Travel (${hops} day${hops>1?'s':''})`,fight||hops==null,'sm');
  const ms=Object.keys(MAPS).filter(k=>s.disc.some(i=>WB[i].m===k)),sw=ms.length>1?`<div class="btn-row" style="margin:0 0 12px;">${ms.map(k=>btn('mview',k,MAPS[k].n,0,mk===k?'btn-qi sm':'sm')).join('')}</div>`:'';
- return panel('🗺 '+M.n,sw+`<div class="map-wrap"><img src="${mk==='demon'?MAPSRC2:MAPSRC}" alt="${M.n}">${svg}${pins}</div>`+note('Only the lands you have found are lit. Travel along known paths, then explore a place to uncover new pins.'))
- +panel('📍 '+n.n,`<div class="skill-card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;"><div style="flex:1;min-width:0;"><div class="skill-name">${here?'You are here':'Selected pin'}</div><div class="skill-desc">${n.d} Home of the ${n.e}, suited to ${ST[n.t]} cultivators.</div>${here?prog:''}${n.ruin.length?`<div class="skill-effect">Ancient ruins: ${n.ruin.filter(id=>GEAR[id]?s.own.includes(id):s.books.includes(id)).length} of ${n.ruin.length} relics recovered.</div>`:''}</div><div style="display:flex;flex-direction:column;gap:6px;">${acts}</div></div></div>${org}${npcs}`)}
+ return panel('🗺 '+M.n,sw+`<div class="map-wrap"><img src="${mk==='demon'?MAPSRC2:MAPSRC}" alt="${M.n}">${svg}${pins}</div>`+note('Only the lands you have found are lit. Travel along known paths, then explore a place to uncover new pins.')+legend(mk))
+ +panel('📍 '+n.n,`<div class="skill-card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;"><div style="flex:1;min-width:0;"><div class="skill-name">${here?'You are here':'Selected pin'}, ${TNAME[n.terr]}</div><div class="skill-desc">${n.d} Home of the ${n.e}, suited to ${ST[n.t]} cultivators.</div>${here?prog:''}${n.ruin.length?`<div class="skill-effect">Ancient ruins: ${n.ruin.filter(id=>GEAR[id]?s.own.includes(id):s.books.includes(id)).length} of ${n.ruin.length} relics recovered.</div>`:''}</div><div style="display:flex;flex-direction:column;gap:6px;">${acts}</div></div></div>${org}${npcs}`)}
 const ingCard=(i,d)=>{const p=Math.round(i.p*d);return`<div class="shop-card"><div class="shop-card-name">${CE[i.c]} ${i.n}</div><div class="shop-card-desc"><span class="rarity-${i.r.toLowerCase()}">${i.r}</span> ${i.c.toLowerCase()}. You hold ${s.ing[i.n]||0}.${i.sig?` Drops near ${i.sig.slice(0,3).map(x=>WB[x].n).join(', ')}.`:''}</div><div class="shop-card-footer"><span class="shop-price">${p.toLocaleString()} Gold</span><span class="shop-qty-row">${btn('buy',i.n+'|1|'+d,'×1',s.gold<p,'sm')}${btn('buy',i.n+'|5|'+d,'×5',s.gold<p*5,'sm')}</span></div></div>`};
 function npcTab(){const x=SEC.find(q=>q.id===cur);if(!x)return mapTab();let b;
  if(x.k==='shop')b=note(`${x.n} offers ingredients at ${Math.round((1-x.a)*100)}% off.`)+grid(220,INGS.filter(i=>i.t>=x.b).map(i=>ingCard(i,x.a)).join(''));
@@ -443,21 +467,23 @@ function npcTab(){const x=SEC.find(q=>q.id===cur);if(!x)return mapTab();let b;
  else if(x.k==='arms')b=note(`${x.n} sells blades you will find nowhere else.`)+grid(220,x.a.map(id=>{const g=GEAR[id],own=s.own.includes(id);return`<div class="shop-card"><div class="shop-card-name">${g.n}</div><div class="shop-card-desc">${gDesc(g)}.${reqTxt(g)}</div><div class="shop-card-footer"><span class="shop-price">${g.p.toLocaleString()} Gold</span>${btn('buyarms',id,own?'Owned':'Buy',own||s.gold<g.p,'sm')}</div></div>`}).join(''));
  else b=note('A rival cultivator offers a spar. Winning pays extra insight, and losing costs no gold.')+btn('spar','','Spar',fight,'btn-danger');
  return panel('🧑 '+x.n,note(`Found at the ${x.loc} near ${WB[x.at].n}.`)+b+`<div class="btn-row">${btn('tab','map','Back to Map')}</div>`)}
-const skillRows=(org,sl)=>{const r=sl==='sect'?rk():rkc(),have=sl==='sect'?s.con-s.spent:s.ccon-s.cspent;
+const skillRows=(org,sl)=>{const r=rankOf(sl),have=haveOf(sl);
  return`<div class="panel-title" style="margin-top:16px;">Techniques</div>`+SKL.filter(x=>x.org===org).map(x=>{const got=s.skills.includes(x.id),lock=r<x.rk;
   return`<div class="item-card"><div class="item-header"><div class="item-name">${x.n}</div>${got?'<span class="skill-effect">Learned</span>':btn('learn',x.id,`Learn (${x.cost})`,lock||have<x.cost,'sm')}</div><div class="item-effect">${skDesc(x.e)}. Cooldown ${x.cd}.${lock&&!got?` Needs the rank of ${RKN[x.rk]}.`:''}</div></div>`}).join('')};
-function sectTab(){if(!s.sect&&!s.clan)return mapTab();
- const one=sl=>{const id=s[sl];if(!id)return panel(sl==='sect'?'🏯 Sect':'🏰 Clan',note(sl==='sect'?'You belong to no sect yet. Find one on the map.':(s.sect==='demon'?'The Demon Cult allows no other allegiance.':'You belong to no clan or empire yet. Find one on the map.')));
-  const[n,b]=SECTB[id],con=sl==='sect'?s.con:s.ccon,sp=sl==='sect'?s.spent:s.cspent,r=TH.filter(x=>con>=x).length-1,have=con-sp,nx=TH[r+1];
+const SLN={sect:['🏯 Sect','You belong to no sect yet. Find one on the map.'],clan:['🏰 Clan','You belong to no clan or empire yet. Find one on the map.'],ally:['⚖ Alliance','You belong to no alliance yet. Members of an orthodox sect can join the Murim Alliance, and the unaffiliated or unorthodox clans the Heavenly Murim Alliance.']};
+function sectTab(){if(!s.sect&&!s.clan&&!s.ally)return mapTab();
+ const one=sl=>{const id=s[sl];if(!id)return panel(SLN[sl][0],note(s.sect==='demon'&&sl!=='sect'?'The Demon Cult allows no other allegiance.':SLN[sl][1]));
+  const[n,b]=SECTB[id],con=conOf(sl),r=rankOf(sl),have=haveOf(sl),nx=TH[r+1];
   return panel(OB[id].ic+' '+n,note(`${OB[id].d}<br>Rank: <b style="color:var(--gold)">${RKN[r]}</b>. Contribution earned: ${con}${nx!=null?` (next rank at ${nx})`:''}. Bonuses: ${Object.entries(b).map(([k,v])=>`+${v*(r+1)} ${KL[k]}`).join(', ')}.`)+`<div class="item-card"><div class="item-header"><div class="item-name">Vault</div>${btn('redeem',sl,'Redeem (20)',have<20,'sm')}</div><div class="item-effect">Trade 20 contribution for a pill suited to your stage. You have ${have} to spend. Victories earn contribution for every faction you belong to.</div></div>`+skillRows(id,sl)+armory(id,sl))};
- return one('sect')+one('clan')}
+ return one('sect')+one('clan')+one('ally')}
+const legend=mk=>`<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-size:.75rem;color:var(--text-dim);">${(mk==='murim'?['empire','orthodox','unorthodox','demon','neutral']:['demon']).map(t=>`<span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid ${TCOL[t]};margin-right:4px;"></span>${TNAME[t]}</span>`).join('')}</div>`;
 const setName=g=>`${OB[g.org].n} ${['Initiate','Elite','Legendary'][g.rk-1]} set`;
 const srcText=g=>g.src==='faction'?`${setName(g)}.`:g.src==='ruin'?'A relic from ancient ruins.':g.src==='arms'?'A unique blade from a hidden smith.':'';
 function gearTab(){const eqs=Object.values(s.gear).filter(id=>id&&GEAR[id]),sets=eqs.map(id=>GEAR[id].set).filter(Boolean),full=eqs.length===3&&sets.length===3&&sets.every(x=>x===sets[0]);
  return panel('🗡 Equipment',note(`Everything you own stays in your inventory, so you can swap freely. Wearing all three pieces of one faction set adds 10% to their stats.${full?' <b style="color:var(--jade)">Set bonus active.</b>':''} Gear above your cultivation gives no bonus.`))
  +[['weapon','🗡 Weapons'],['armor','🛡 Armor'],['soul','🔮 Soul treasures']].map(([sl,t])=>{const cur=s.gear[sl],items=s.own.filter(id=>GEAR[id]&&GEAR[id].sl===sl);
   return panel(t,items.length?items.map(id=>{const g=GEAR[id],ok=meets(g);return`<div class="item-card"><div class="item-header"><div class="item-name">${g.n}</div>${cur===id?'<span class="skill-effect">Equipped</span>':btn('equip',id,ok?'Equip':'Locked',!ok,'sm')}</div><div class="item-effect">${gDesc(g)}. ${srcText(g)}${reqTxt(g)}</div></div>`}).join(''):'<div class="empty-state">You own nothing for this slot yet.</div>')}).join('')}
-const armory=(org,sl)=>{const r=sl==='sect'?rk():rkc(),have=sl==='sect'?s.con-s.spent:s.ccon-s.cspent;
+const armory=(org,sl)=>{const r=rankOf(sl),have=haveOf(sl);
  return`<div class="panel-title" style="margin-top:16px;">Armory</div>`+[1,2,3].map(n=>{const ps=Object.entries(GEAR).filter(([id,g])=>g.org===org&&g.rk===n);
   return`<div class="dao-desc" style="margin:10px 0 4px;color:var(--gold);">${setName(ps[0][1])}, needs the rank of ${RKN[n]}</div>`+ps.map(([id,g])=>{const got=s.own.includes(id),lock=r<g.rk;
    return`<div class="item-card"><div class="item-header"><div class="item-name">${g.n}</div>${got?'<span class="skill-effect">Owned</span>':`<span style="display:flex;gap:6px;">${btn('buygear',id+'|g',`${g.p.toLocaleString()} Gold`,lock||s.gold<g.p,'sm')}${btn('buygear',id+'|c',`${g.cp} Contribution`,lock||have<g.cp,'sm')}</span>`}</div><div class="item-effect">${cap(g.sl)}: ${gDesc(g)}.${reqTxt(g)}</div></div>`}).join('')}).join('')};
