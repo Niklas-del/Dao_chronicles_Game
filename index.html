@@ -114,7 +114,7 @@ const CE={Herb:'🌿',Crystal:'💎',Flower:'🌸',Essence:'💧',Ash:'🪶',Roo
 const GEAR={iron:{n:'Iron Sword',sl:'weapon',p:600,qs:6},steel:{n:'Steel Saber',sl:'weapon',p:1500,qs:14},jade:{n:'Jade Blade',sl:'weapon',p:3000,qs:25},spiritblade:{n:'Spirit-Forged Blade',sl:'weapon',p:9000,qs:36},hide:{n:'Hide Robe',sl:'armor',p:600,qd:6},scalevest:{n:'Scale Vest',sl:'armor',p:1500,qd:14},mantle:{n:'Spirit Mantle',sl:'armor',p:3000,qd:25},mountainplate:{n:'Mountain Plate',sl:'armor',p:9000,qd:36},lamp:{n:'Soul Lantern',sl:'soul',p:1200,ss:6,sd:3},jadependant:{n:'Jade Pendant',sl:'soul',p:2500,ss:14,sd:8},pearl:{n:'Moon Pearl',sl:'soul',p:6000,ss:25,sd:12},starorb:{n:'Star Orb',sl:'soul',p:12000,ss:34,sd:18}};
 const $=id=>document.getElementById(id),cap=x=>x[0].toUpperCase()+x.slice(1),nm=k=>k==='grand'?'The Dao':cap(k)+' Dao';
 
-function fresh(){return{day:1,loc:'murim',disc:['murim'],exp:{},am:0,npcs:[],sect:null,con:0,spent:0,clan:null,ccon:0,cspent:0,skills:[],tol:{},own:[],books:[],ally:null,acon:0,aspent:0,gold:500,ins:0,wins:0,qS:0,qU:0,qP:0,sS:0,sU:0,sP:0,qi:0,soul:0,hp:null,core:{str:10,agi:10,end:10,int:10},ing:{'Bodhi Leaf':2,'Moon Dew Essence':1},pills:{},gear:{},dao:Object.fromEntries(AK.map(k=>[k,0]))}}
+function fresh(){return{day:1,loc:'murim',disc:['murim'],exp:{},am:0,npcs:[],sect:null,con:0,spent:0,clan:null,ccon:0,cspent:0,skills:[],tol:{},own:[],books:[],ally:null,acon:0,aspent:0,gifts:[],vault:{},gold:500,ins:0,wins:0,qS:0,qU:0,qP:0,sS:0,sU:0,sP:0,qi:0,soul:0,hp:null,core:{str:10,agi:10,end:10,int:10},ing:{'Bodhi Leaf':2,'Moon Dew Essence':1},pills:{},gear:{},dao:Object.fromEntries(AK.map(k=>[k,0]))}}
 function load(){try{const r=localStorage.getItem(KEY);if(r)return Object.assign(fresh(),JSON.parse(r))}catch(e){}return fresh()}
 function store(){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
 function save(){s.ts=Date.now();store();push()}
@@ -156,7 +156,7 @@ function adv(t,p){s[t+'P']+=p;let up=false;
   if(s[t+'U']<3)s[t+'U']++;else if(s[t+'S']<15){s[t+'S']++;s[t+'U']=0}else{s[t+'P']=need(t)-1;break}}
  return up}
 function med(t){if(fight)return;const up=adv(t,.6**s[t+'S']);const k=t==='q'?'qi':'soul';s[k]=Math.min(1e4,s[k]+10);s.day++;s.hp=null;
- if(Math.random()<.2){s.ins++;say('Meditation brings a flash of insight.')}else say('You meditate until dawn and recover fully.');
+ if(Math.random()<.1){s.ins++;say('Meditation brings a flash of insight.')}else say('You meditate until dawn and recover fully.');
  if(up)say(`Breakthrough! Your ${t==='q'?'Qi':'Soul'} reaches ${ST[s[t+'S']]}, ${SUB[s[t+'U']]} stage.`)}
 function eat(i){const r=RC[i];if(!r||!s.pills[r.n])return;
  if(r.k==='buff'||r.k==='ward'||r.k==='dot')return say('That pill is meant for combat.');
@@ -168,7 +168,7 @@ function eat(i){const r=RC[i];if(!r||!s.pills[r.n])return;
  const ts=r.tr==='b'?['q','s']:[r.tr];let up=false;
  ts.forEach(t=>{up=adv(t,rEff(r))||up;const k=t==='q'?'qi':'soul';s[k]=Math.min(1e4,s[k]+50*r.pt)});
  say(up?`${r.n} consumed. You break through!`:`${r.n} consumed. Your cultivation deepens.`)}
-function craft(i){const r=RC[i];
+function craft(i){const r=RC[i];if(r.k==='insight')return say('Dao pills cannot be brewed. Special people hand them out.');
  if(s.qS<r.m)return say(`Requires ${ST[r.m]} Qi cultivation.`);
  if(r.i.some(([n,q])=>(s.ing[n]||0)<q))return say('You are missing ingredients.');
  if(Math.random()>=bk('save'))r.i.forEach(([n,q])=>{s.ing[n]-=q;if(!s.ing[n])delete s.ing[n]});
@@ -176,11 +176,13 @@ function craft(i){const r=RC[i];
 function buy(v){const[n,q,dc]=v.split('|'),it=INGS.find(x=>x.n===n),c=Math.round(it.p*(dc||1))*q;
  if(s.gold<c)return say('Not enough gold.');s.gold-=c;s.ing[n]=(s.ing[n]||0)+ +q;say(`Bought ${q} ${n}.`)}
 function gearBuy(id){const g=GEAR[id];if(!g||g.src||s.own.includes(id))return;if(s.gold<g.p)return say('Not enough gold.');s.gold-=g.p;acquire(id,true,`You buy ${g.n}.`)}
-function comp(k){const lv=s.dao[k],c=(lv+1)*2;if(lv>=10)return;
+const daoCost=lv=>(lv+1)*6,gdaoCost=lv=>(lv+1)*12,daoStage=(k,L)=>k==='grand'?11+Math.ceil(L*.4):Math.round(L*1.2);
+function comp(k){const lv=s.dao[k],c=k==='grand'?gdaoCost(lv):daoCost(lv);if(lv>=10)return;
  if(k==='grand'&&!DAOS.every(d=>s.dao[d]>=10))return say('Master all ten Daos first.');
+ const need=daoStage(k,lv+1);if(Math.max(s.qS,s.sS)<need)return say(`Your cultivation is not deep enough yet. Reach ${ST[need]} to take this step.`);
  if(s.ins<c)return say(`You need ${c} insight.`);s.ins-=c;s.dao[k]++;say(`${nm(k)} deepens to level ${lv+1}.`)}
 
-const EH=[1.24, 2.6, 5.5, 11.5, 32.1, 40.7, 47.4, 53.5, 89.1, 93.5, 102, 124, 132, 185, 243, 332],EA=[1.36, 2.2, 3.6, 5.88, 10.7, 13.9, 17.2, 17.4, 28.3, 30.9, 32.3, 42.5, 43.1, 46.1, 48.6, 53.7];
+const EH=[1.24, 2.6, 5.5, 11.5, 27.7, 42.5, 54.9, 64.5, 77.4, 82.8, 91.9, 103, 106, 149, 210, 298],EA=[1.36, 2.2, 3.6, 5.88, 9.15, 14.7, 18.9, 21, 26.2, 27, 30.9, 34.5, 36.4, 38.2, 45.1, 53.4];
 const MAPS={murim:{w:2212,h:1659,n:'The Murim Lands'},demon:{w:1659,h:2212,n:'The Demonic World'}};
 const WN=[
 ['murim','Murim Crossroads',1120,905,0,'Road Bandit','The crossroads where every road of the martial world meets.','riverside pinewood eastmount'],
@@ -263,7 +265,7 @@ function joinWhy(o){const sl=slotOf(o);
  return ''}
 const goldMul=()=>s.clan==='royal'?1+.1*(rkc()+1):1;
 const alchB=r=>2*s.am+(s.clan==='tang'?3*(rkc()+1):0)+bk('all')+(r?bk(catOf(r)):0);
-const SEC=[['merchant','riverside','Wandering Merchant','Riverside Docks','shop',.75,0],['smuggler','coast','Coastal Smuggler','Fishing Dock','shop',.8,0],['hermit','westpagoda','Hermit Alchemist','Pagoda Cellar','alch'],['rival','eastmount','Roaming Swordsman','Waterfall Ledge','duel'],['dealer','eastpagoda','Black Market Dealer','Pagoda Bazaar','shop',.7,2],['duelist','portal','Gate Duelist','Island Shrine','duel'],['dunetrader','pyramid1','Dune Trader','Buried Market','shop',.65,2],['crystalduelist','heartcrystal','Crystal Duelist','Crystal Dais','duel'],['smith1','mounthua','Exiled Forgemaster','Collapsed Forge','arms',['cliffsaber','hundredblade']],['smith2','unorthforest','Nameless Bladesmith','Hollow Tree Forge','arms',['shadowfang','nightrain']],['smith3','northpagoda','Sword Collector','Pagoda Cellar','arms',['moonblade','glaive']],['smith4','frostpeaks','Frostforge Hermit','Ice Cave','arms',['glacierfang','rimebite']],['smith5','bloodlakew','Void Armsmaster','Drowned Anvil','arms',['reaper','daoeater']]].map(([id,at,n,loc,k,a,b])=>({id,at,n,loc,k,a,b}));
+const SEC=[['merchant','riverside','Wandering Merchant','Riverside Docks','shop',.75,0],['smuggler','coast','Coastal Smuggler','Fishing Dock','shop',.8,0],['hermit','westpagoda','Hermit Alchemist','Pagoda Cellar','alch'],['rival','eastmount','Roaming Swordsman','Waterfall Ledge','duel'],['dealer','eastpagoda','Black Market Dealer','Pagoda Bazaar','shop',.7,2],['duelist','portal','Gate Duelist','Island Shrine','duel'],['dunetrader','pyramid1','Dune Trader','Buried Market','shop',.65,2],['crystalduelist','heartcrystal','Crystal Duelist','Crystal Dais','duel'],['frostsage','glacier','Frozen Sage','Ice Cave Hermitage','sage'],['smith1','mounthua','Exiled Forgemaster','Collapsed Forge','arms',['cliffsaber','hundredblade']],['smith2','unorthforest','Nameless Bladesmith','Hollow Tree Forge','arms',['shadowfang','nightrain']],['smith3','northpagoda','Sword Collector','Pagoda Cellar','arms',['moonblade','glaive']],['smith4','frostpeaks','Frostforge Hermit','Ice Cave','arms',['glacierfang','rimebite']],['smith5','bloodlakew','Void Armsmaster','Drowned Anvil','arms',['reaper','daoeater']]].map(([id,at,n,loc,k,a,b])=>({id,at,n,loc,k,a,b}));
 function route(a,b){const prev={[a]:null},q=[a];while(q.length){const c=q.shift();if(c===b)break;for(const o of WB[c].l)if(!(o in prev)&&s.disc.includes(o)){prev[o]=c;q.push(o)}}
  if(!(b in prev))return null;let n=0,c=b;while(prev[c]!=null){c=prev[c];n++}return n}
 function travel(id){if(fight||id===s.loc)return;const n=route(s.loc,id);if(n==null)return say('No known path leads there.');
@@ -302,6 +304,9 @@ function learn(id){const x=SK[id];if(!x||s.skills.includes(id))return;const sl=s
  s[SLOT[sl][1]]+=x.cost;s.skills.push(id);say(`You learn ${x.n}.`)}
 const BOOKS={foundations:['Foundations of Alchemy','+3% success on every pill',{all:3}],firesutra:['Cauldron Fire Sutra','+4% success on every pill',{all:4}],heavenly:['Heaven-Defying Refining','+5% success on every pill',{all:5}],hidden:['Manual of Hidden Cultivation','+8% success on cultivation pills',{cult:8}],bone:['Bone and Marrow Treatise','+10% success on body pills',{body:10}],insight:['Sutra of Clear Insight','+10% success on insight pills',{insight:10}],pharma:['Battle Pharmacopeia','+10% success on combat pills',{combat:10}],thrifty:['Thrifty Cauldron Notes','12% chance a brew uses no ingredients',{save:.12}],twin:['Twin Pill Method','10% chance a successful brew gives two pills',{twin:.1}]};
 const addG=(id,n,sl,st,x)=>{GEAR[id]={n,sl,...st,...x}};
+const STY={blade:{qs:.75,str:.25},spear:{qs:.8,agi:.2},fang:{qs:.55,agi:.45},soulblade:{qs:.45,ss:.55},twin:{qs:.5,ss:.5},pure:{qs:1},plate:{qd:.65,end:.35},robe:{qd:.45,sd:.4,int:.15},shroud:{qd:.5,sd:.35,agi:.15},charm:{ss:.55,sd:.45},mask:{ss:.6,sd:.3,agi:.1},soulpure:{ss:.7,qs:.15,sd:.15},spiritrobe:{sd:.7,qd:.2,int:.1}};
+const lvStats=(sty,lv)=>{const T=lv?12*lv:6,o={};for(const[k,w]of Object.entries(sty))o[k]=Math.max(1,Math.round(T*w));return o};
+const goldFor=lv=>Math.round(600*1.6**lv/100)*100,cpFor=lv=>Math.round(25*1.3**lv);
 const FST={
 wudgang:{weapon:{qs:.65,end:.35},armor:{qd:.55,end:.3,sd:.15},soul:{ss:.25,sd:.45,end:.3}},
 hua:{weapon:{qs:.7,agi:.3},armor:{qd:.5,agi:.35,end:.15},soul:{ss:.35,qs:.35,agi:.3}},
@@ -321,32 +326,33 @@ namgung:[['Namgung Longsword','Clan Plate','Sword Soul Pendant'],['Heaven Sword 
 jegal:[['Strategist’s Fan','Scholar’s Robe','Eight Trigram Compass'],['Iron Fan of Plans','Silk Strategist Robe','Heaven Calculation Orb'],['Zhuge Feather Fan','Dragon-Phoenix Robe','Master Plan Seal']],
 alliance:[['Alliance Longsword','Righteous Mail','Banner of Unity'],['Vanguard Blade','Vanguard Plate','Oath Seal'],['Blade of Justice','Armor of Justice','Heart of the Alliance']],
 heavenly:[['Heavenly Fang','Shadow Coat','Heaven Sign Talisman'],['Phantom Edge','Nightwalker Vest','Heavenly Cipher Orb'],['Heaven Wanderer’s Blade','Sky Veil Robe','Banner of the Heavenly Alliance']]};
-Object.entries(FN).forEach(([org,sets])=>sets.forEach((nm,i)=>['weapon','armor','soul'].forEach((sl,j)=>{const B=[36,66,100][i],st={};for(const[k,w]of Object.entries(FST[org][sl]))st[k]=Math.max(1,Math.round(B*w));
- addG(`${org}${i+1}${sl[0]}`,nm[j],sl,st,{src:'faction',org,rk:i+1,set:`${org}${i+1}`,p:[3000,8000,22000][i],cp:[25,60,150][i]})})));
-[['rustblade','Rusted Watchman Blade','weapon',{qs:12,str:4}],['jadecharm','Chipped Jade Charm','soul',{ss:10,sd:6}],['tidemail','Tide-Worn Hauberk','armor',{qd:18,end:8}],['hairpin','Shrine Maiden’s Hairpin','soul',{ss:14,sd:10}],
-['garrisonspear','Garrison Captain’s Spear','weapon',{qs:40,agi:10}],['ironcuirass','Ironbound Cuirass','armor',{qd:42,end:15}],['brushblade','Archivist’s Brush-Blade','weapon',{qs:25,ss:25,int:10}],['silkrobe','Silk-Sealed Robe','armor',{qd:25,sd:30,int:10}],
-['wailingsaber','Wailing Ghost Saber','weapon',{qs:30,ss:35}],['shroud','Shroud of Lingering Souls','soul',{ss:40,sd:35,agi:10}],['monkstaff','Frozen Monk’s Staff','weapon',{qs:60,end:20,ss:15}],['monkrobe','Glacier Monk Robe','armor',{qd:55,sd:35,end:10}],
-['khopesh','Sunscar Khopesh','weapon',{qs:65,agi:30}],['scarab','Scarab Breastplate','armor',{qd:60,end:30}],['halberd','Tomb Guardian’s Halberd','weapon',{qs:70,str:30}],['funeralmask','Funeral Mask of the Pharaoh','soul',{ss:55,sd:45}],
-['dragonbone','Dragonbone Greatsword','weapon',{qs:80,str:25}],['wraithshroud','Wraith Shroud','armor',{qd:60,sd:50}]
-].forEach(([id,n,sl,st])=>addG(id,n,sl,st,{src:'ruin'}));
-[['cliffsaber','Cliff-Splitter Saber',4500,{qs:38,str:10}],['hundredblade','Hundred-Fold Blade',7000,{qs:48}],['shadowfang','Shadowfang Dagger',6000,{qs:30,agi:30}],['nightrain','Night Rain Rapier',9500,{qs:52,agi:15}],
-['moonblade','Strategist’s Moonblade',13000,{qs:40,ss:30}],['glaive','Heaven-Sundering Glaive',17000,{qs:64}],['glacierfang','Glacier Fang',32000,{qs:78,ss:20}],['rimebite','Rimebite Scythe',38000,{qs:52,ss:52}],
-['reaper','Abyssal Reaper',65000,{qs:95,ss:10}],['daoeater','Dao-Eater',85000,{qs:60,ss:60,str:20}]
-].forEach(([id,n,p,st])=>addG(id,n,'weapon',st,{src:'arms',p}));
-Object.values(GEAR).forEach(g=>{const t=Object.entries(g).filter(([k,v])=>KL[k]&&typeof v==='number').reduce((a,[,v])=>a+v,0);g.rt=(g.ss||0)+(g.sd||0)>(g.qs||0)+(g.qd||0)?'s':'q';g.rq=Math.min(12,Math.floor(t/12))});
+const FCAP={wudgang:9,hua:8,tang:9,namgung:9,jegal:8,royal:11,alliance:10,heavenly:10,demon:13};
+Object.entries(FN).forEach(([org,sets])=>{const a=Math.max(0,WB[OB[org].home].t-2),l1=a+1,l3=FCAP[org],lvs=[l1,Math.round((l1+l3)/2),l3];
+ sets.forEach((nm,i)=>['weapon','armor','soul'].forEach((sl,j)=>{const lv=lvs[i];addG(`${org}${i+1}${sl[0]}`,nm[j],sl,lvStats(FST[org][sl],lv),{src:'faction',org,rk:i,lv,set:`${org}${i+1}`,p:goldFor(lv),cp:cpFor(lv)})}))});
+const RUINDEF={rustblade:['Rusted Watchman Blade','weapon','blade'],jadecharm:['Chipped Jade Charm','soul','charm'],tidemail:['Tide-Worn Hauberk','armor','plate'],hairpin:['Shrine Maiden’s Hairpin','soul','charm'],garrisonspear:['Garrison Captain’s Spear','weapon','spear'],ironcuirass:['Ironbound Cuirass','armor','plate'],brushblade:['Archivist’s Brush-Blade','weapon','twin'],silkrobe:['Silk-Sealed Robe','armor','robe'],wailingsaber:['Wailing Ghost Saber','weapon','soulpure'],shroud:['Shroud of Lingering Souls','soul','mask'],monkstaff:['Frozen Monk’s Staff','weapon','blade'],monkrobe:['Glacier Monk Robe','armor','spiritrobe'],khopesh:['Sunscar Khopesh','weapon','fang'],scarab:['Scarab Breastplate','armor','plate'],halberd:['Tomb Guardian’s Halberd','weapon','blade'],funeralmask:['Funeral Mask of the Pharaoh','soul','mask'],dragonbone:['Dragonbone Greatsword','weapon','blade'],wraithshroud:['Wraith Shroud','armor','shroud']};
+WN.forEach(q=>q.ruin.forEach(id=>{const d=RUINDEF[id];if(d){const lv=Math.max(1,q.t);addG(id,d[0],d[1],lvStats(STY[d[2]],lv),{src:'ruin',lv,from:q.id})}}));
+const SMITH=[['cliffsaber','Cliff-Splitter Saber','mounthua',0,'blade'],['hundredblade','Hundred-Fold Blade','mounthua',1,'pure'],['shadowfang','Shadowfang Dagger','unorthforest',0,'fang'],['nightrain','Night Rain Rapier','unorthforest',1,'spear'],['moonblade','Strategist’s Moonblade','northpagoda',0,'twin'],['glaive','Heaven-Sundering Glaive','northpagoda',1,'pure'],['glacierfang','Glacier Fang','frostpeaks',0,'spear'],['rimebite','Rimebite Scythe','frostpeaks',1,'twin'],['reaper','Abyssal Reaper','bloodlakew',0,'pure'],['daoeater','Dao-Eater','bloodlakew',1,'twin']];
+SMITH.forEach(([id,n,at,i,sty])=>{const lv=WB[at].t+1+i;addG(id,n,'weapon',lvStats(STY[sty],lv),{src:'arms',lv,p:goldFor(lv)})});
+Object.values(GEAR).forEach(g=>{const t=Object.entries(g).filter(([k,v])=>KL[k]&&typeof v==='number').reduce((a,[,v])=>a+v,0),o=(g.qs||0)+(g.qd||0),sv=(g.ss||0)+(g.sd||0);
+ g.rq=g.lv!=null?g.lv:Math.min(14,Math.floor(t/12));g.rt=g.rt||(o&&sv&&Math.min(o,sv)/Math.max(o,sv)>=.6?'b':sv>o?'s':'q')});
 const gDesc=g=>Object.entries(g).filter(([k,v])=>KL[k]&&typeof v==='number').map(([k,v])=>`+${v} ${KL[k]}`).join(', ');
 const bk=key=>s.books.reduce((a,id)=>a+((BOOKS[id][2][key])||0),0);
 const catOf=r=>r.k==='cult'?'cult':r.k==='body'?'body':r.k==='insight'?'insight':'combat';
-const meets=g=>(g.rt==='s'?s.sS:s.qS)>=g.rq;
-const reqTxt=g=>g.rq?` <span style="color:${meets(g)?'var(--jade)':'#f87171'}">Needs ${g.rt==='s'?'Soul':'Qi'} cultivation: ${ST[g.rq]}.</span>`:'';
+const meets=g=>g.rt==='b'?(s.qS>=g.rq&&s.sS>=g.rq):(g.rt==='s'?s.sS:s.qS)>=g.rq;
+const rtName=g=>g.rt==='b'?'Qi and Soul':g.rt==='s'?'Soul':'Qi';
+const reqTxt=g=>g.rq?` <span style="color:${meets(g)?'var(--jade)':'#f87171'}">Needs ${rtName(g)} cultivation: ${ST[g.rq]}.</span>`:'';
 function acquire(id,buy,msg){const g=GEAR[id];if(!s.own.includes(id))s.own.push(id);const can=meets(g),eq=can&&(buy||!s.gear[g.sl]);if(eq)s.gear[g.sl]=id;
- say(`${msg}${eq?' It is equipped.':can?' Equip it in the Gear tab.':` You can equip it once you reach ${ST[g.rq]} ${g.rt==='s'?'Soul':'Qi'} cultivation.`}`)}
+ say(`${msg}${eq?' It is equipped.':can?' Equip it in the Gear tab.':` You can equip it once you reach ${ST[g.rq]} ${rtName(g)} cultivation.`}`)}
 function buyGear(v){const[id,mode]=v.split('|'),g=GEAR[id];if(!g||!g.org||s.own.includes(id))return;const o=OB[g.org],sl=slotOf(o);if(s[sl]!==g.org)return say('Join that faction first.');
  if(rankOf(sl)<g.rk)return say(`Reach the rank of ${RKN[g.rk]} first.`);
  if(mode==='g'){if(s.gold<g.p)return say('Not enough gold.');s.gold-=g.p}else{if(haveOf(sl)<g.cp)return say('Not enough contribution.');s[SLOT[sl][1]]+=g.cp}
  acquire(id,true,`You acquire ${g.n}.`)}
 function buyArms(id){const x=SEC.find(q=>q.id===cur),g=GEAR[id];if(!x||!x.a||!x.a.includes(id)||!g||s.own.includes(id))return;if(s.gold<g.p)return say('Not enough gold.');s.gold-=g.p;acquire(id,true,`You buy ${g.n}.`)}
-function equip(id){const g=GEAR[id];if(!g||!s.own.includes(id))return;if(!meets(g))return say(`You need ${ST[g.rq]} ${g.rt==='s'?'Soul':'Qi'} cultivation to use ${g.n}.`);s.gear[g.sl]=id;say(`${g.n} equipped.`)}
+function equip(id){const g=GEAR[id];if(!g||!s.own.includes(id))return;if(!meets(g))return say(`You need ${ST[g.rq]} ${rtName(g)} cultivation to use ${g.n}.`);s.gear[g.sl]=id;say(`${g.n} equipped.`)}
+const GIFT={rival:'Dao Seed Pill',duelist:'Enlightenment Pill',crystalduelist:'Heaven Revelation Pill',frostsage:'Dao Heart Pill'};
+function ask(){const x=SEC.find(q=>q.id===cur);if(!x||!GIFT[x.id]||s.gifts.includes(x.id))return say('There is nothing more to receive here.');
+ if(Math.max(s.qS,s.sS)<WB[x.at].t-1)return say(`${x.n} studies you and shakes their head. Return when your cultivation is deeper.`);
+ s.gifts.push(x.id);const pn=GIFT[x.id];s.pills[pn]=(s.pills[pn]||0)+1;say(`${x.n} shares a ${pn} with you.`)}
 function huntHere(){const r=WB[s.loc];startFight(r.t,r.e)}
 function train(){const c=800*(s.am+1)**2;if(s.am>=10)return;if(s.gold<c)return say('Not enough gold.');s.gold-=c;s.am++;say(`The hermit deepens your craft. Alchemy mastery is now ${s.am}.`)}
 function joinSect(id){const o=OB[id],m=Math.max(0,WB[o.home].t-2),sl=slotOf(o);
@@ -354,9 +360,14 @@ function joinSect(id){const o=OB[id],m=Math.max(0,WB[o.home].t-2),sl=slotOf(o);
  if(s.loc!==o.home)return say(`Travel to ${WB[o.home].n} to join.`);
  if(s.qS<m)return say(`They will not take you yet. Return as a ${ST[m]} cultivator.`);
  if(o.k==='cult'){if((s.sect||s.clan||s.ally)&&warnJoin!==id){warnJoin=id;return say(`Joining the Demon Cult means leaving your ${[s.sect&&'sect',s.clan&&'clan',s.ally&&'alliance'].filter(Boolean).join(' and ')} for good. Press Join again to confirm.`)}
-  warnJoin=null;s.skills=[];s.sect='demon';s.con=0;s.spent=0;s.clan=null;s.ccon=0;s.cspent=0;s.ally=null;s.acon=0;s.aspent=0;return say(`You swear yourself to the ${o.n}. Your old ties are cut.`)}
+  warnJoin=null;s.sect='demon';s.con=0;s.spent=0;s.clan=null;s.ccon=0;s.cspent=0;s.ally=null;s.acon=0;s.aspent=0;return say(`You swear yourself to the ${o.n}. Your old ties are cut.`)}
  s[sl]=id;s[SLOT[sl][0]]=0;s[SLOT[sl][1]]=0;say(`You join the ${o.n} as ${RKN[0]}.`)}
-function redeem(sl){if(!s[sl]||haveOf(sl)<20)return say('Not enough contribution.');const p=RC.filter(r=>r.k==='cult'&&r.m<=s.qS),r=p[Math.floor(Math.random()*p.length)];s[SLOT[sl][1]]+=20;s.pills[r.n]=(s.pills[r.n]||0)+1;say(`The ${sl==='ally'?'alliance':sl} vault grants a ${r.n}.`)}
+const vCost=r=>Math.round(8*1.55**r.m),vUsed=sl=>{const v=s.vault&&s.vault[sl];return v&&v[0]===s.qS?v[1]:0},vMax=(org,sl)=>Math.min(s.qS,Math.max(0,WB[OB[org].home].t-2)+2*rankOf(sl)+1);
+function redeem(v){const[sl,i]=String(v).split('|'),r=RC[+i];if(!r||r.k!=='cult'||!s[sl])return;
+ if(r.m>vMax(s[sl],sl))return say('The vault does not stock that pill for your rank.');
+ if(vUsed(sl)>=3)return say('The vault has no more pills to spare for your current stage.');
+ const c=vCost(r);if(haveOf(sl)<c)return say('Not enough contribution.');
+ s[SLOT[sl][1]]+=c;s.vault=s.vault||{};s.vault[sl]=[s.qS,vUsed(sl)+1];s.pills[r.n]=(s.pills[r.n]||0)+1;say(`The ${sl==='ally'?'alliance':sl} vault hands you a ${r.n}.`)}
 function migrate(){s.own=[...new Set([...(s.own||[]),...Object.values(s.gear||{}).filter(Boolean)])];s.own=s.own.filter(id=>GEAR[id]);for(const k in s.gear)if(!GEAR[s.gear[k]])delete s.gear[k];const o=s.sect&&OB[s.sect];if(o&&slotOf(o)==='clan'){if(!s.clan){s.clan=s.sect;s.ccon=s.con;s.cspent=s.spent}s.sect=null;s.con=0;s.spent=0}}
 function startFight(t,nm2,sp){if(fight)return;const k=2**t,hp=Math.round(40*k*EH[t]*(1+Math.random()*.4));
  fight={t,sp,n:nm2||'Wanderer',hp,mx:hp,atk:8*k*EA[t],def:3*k*1.2**t};say(`A ${fight.n} blocks your path.`)}
@@ -394,12 +405,14 @@ function turn(a){if(!fight)return;const st=stats(),f=fight,r=()=>.85+Math.random
  if(f.ward&&f.ward[1]<=0)f.ward=null;if(f.dot&&f.dot[1]<=0)f.dot=null;
  for(const k in f.cd)if(f.cd[k]>0)f.cd[k]--;
  if(s.hp<=0)lose()}
-function win(){const t=fight.t,g=Math.round((100+Math.random()*100)*1.45**t*goldMul());
- s.gold+=g;s.ins+=fight.sp?t+3:1+Math.floor(t/2);s.wins++;if(s.sect)s.con+=t+1;if(s.clan)s.ccon+=t+1;if(s.ally)s.acon+=t+1;s.qi=Math.min(1e4,s.qi+5*(t+1));s.soul=Math.min(1e4,s.soul+5*(t+1));
+function win(){const t=fight.t,g=Math.round((100+Math.random()*100)*1.45**t*goldMul()),ig=t>=s.qS?(fight.sp?t+3:1+Math.floor(t/2)):0;
+ s.gold+=g;s.ins+=ig;s.wins++;if(s.sect)s.con+=t+1;if(s.clan)s.ccon+=t+1;if(s.ally)s.acon+=t+1;s.qi=Math.min(1e4,s.qi+5*(t+1));s.soul=Math.min(1e4,s.soul+5*(t+1));
  let drop='';if(!fight.sp){const sg=INGS.filter(i=>i.sig&&i.sig.includes(s.loc));
  if(sg.length&&Math.random()<.4){const it=sg[Math.floor(Math.random()*sg.length)];s.ing[it.n]=(s.ing[it.n]||0)+1;drop=`, and found ${it.n}`}
  else if(Math.random()<.75){const tt=Math.min(t,3),p=INGS.filter(i=>!i.sig&&(i.t===tt||(i.t<tt&&Math.random()<.4))),it=p[Math.floor(Math.random()*p.length)];s.ing[it.n]=(s.ing[it.n]||0)+1;drop=`, and found ${it.n}`}}
- say(`Victory! +${g} gold, +${fight.sp?t+3:1+Math.floor(t/2)} insight${drop}.`);fight=null}
+ say(`Victory! +${g} gold${ig?`, +${ig} insight`:''}${drop}.${ig?'':' The foe was too weak to teach you anything.'}`);
+ if(fight.sp&&fight.npc&&GIFT[fight.npc]&&!s.gifts.includes(fight.npc)){s.gifts.push(fight.npc);const pn=GIFT[fight.npc];s.pills[pn]=(s.pills[pn]||0)+1;say(`${fight.n} presses a ${pn} into your hands as a parting gift!`)}
+ fight=null}
 function lose(){const l=fight.sp?0:Math.floor(s.gold*.25);s.gold-=l;s.day++;s.hp=null;fight=null;say(`You fall in battle. You lose ${l} gold and wake at dawn.`)}
 
 const pct=(a,b)=>Math.max(0,Math.min(100,a/b*100));
@@ -421,19 +434,19 @@ function cult(){const[h,m]=H();
  return panel('⚡ Cultivation',`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">${col('q')}${col('s')}</div>${hpBar(h,m,'Health')}`)}
 
 function ov(){
- const pills=Object.keys(s.pills).length?RC.map((r,i)=>{if(!s.pills[r.n])return'';const co=r.k==='buff'||r.k==='ward'||r.k==='dot',mx=r.k==='body'&&(s.tol[r.n]||0)>=5;return`<div class="item-card"><div class="item-header"><div class="item-name">${r.n} ×${s.pills[r.n]}</div>${btn('eat',i,co?'Combat only':mx?'Maxed':'Consume',co||mx,'sm')}</div><div class="item-effect">${rDesc(r)}${r.k==='body'?` (${s.tol[r.n]||0} of 5 taken)`:''}</div></div>`}).join(''):'<div class="empty-state">No pills yet. Brew some in Alchemy.</div>';
- const pouch=Object.keys(s.ing).length?`<div style="display:flex;flex-wrap:wrap;gap:8px;">${Object.entries(s.ing).map(([n,q])=>`<span class="pouch-tag">${IC(n)} ${n} <span class="pouch-tag-qty">×${q}</span></span>`).join('')}</div>`:'<div class="empty-state">Your pouch is empty.</div>';
+ const pills=Object.keys(s.pills).length?RC.map((r,i)=>[r,i]).sort((a,b)=>a[0].m-b[0].m||a[1]-b[1]).map(([r,i])=>{if(!s.pills[r.n])return'';const co=r.k==='buff'||r.k==='ward'||r.k==='dot',mx=r.k==='body'&&(s.tol[r.n]||0)>=5;return`<div class="item-card"><div class="item-header"><div class="item-name">${r.n} ×${s.pills[r.n]}</div>${btn('eat',i,co?'Combat only':mx?'Maxed':'Consume',co||mx,'sm')}</div><div class="item-effect">${rDesc(r)}${r.k==='body'?` (${s.tol[r.n]||0} of 5 taken)`:''}. ${r.k==='insight'?'A gift from special people.':`Brewed at ${ST[r.m]}.`}</div></div>`}).join(''):'<div class="empty-state">No pills yet. Brew some in Alchemy.</div>';
+ const pouch=Object.keys(s.ing).length?pouchHTML():'<div class="empty-state">Your pouch is empty.</div>';
  const slots=['weapon','armor','soul'].map(sl=>{const g=GEAR[s.gear[sl]];return`<div class="equip-slot${g?' filled':''}"><div class="equip-slot-icon">${{weapon:'🗡',armor:'🛡',soul:'🔮'}[sl]}</div><div class="equip-slot-name">${g?g.n:cap(sl)}</div></div>`}).join('');
  return cult()
  +panel('🧘 Meditation',note(`Sit in stillness to heal fully and pass a day. It yields ${+(.6**s.qS).toFixed(2)} Qi or ${+(.6**s.sS).toFixed(2)} Soul points now, and fades as you rise. Pills carry you further.`)+`<div class="btn-row" style="margin-top:0;">${btn('med','q','Meditate on Qi',fight,'btn-qi')}${btn('med','s','Meditate on Soul',fight,'btn-soul')}</div>`)
- +panel('💊 Pills',pills)+panel('🎒 Pouch',pouch)
+ +panel('💊 Pills',pills)+panel('🎒 Pouch',pouch)+knownTech()
  +panel('🔮 Treasures',`<div class="equip-grid" style="grid-template-columns:repeat(3,1fr);">${slots}</div><div class="btn-row" style="margin-top:10px;">${btn('sub','gear','Open Gear tab and inventory',0,'sm')}</div>`)}
 
-function daoCard(k,lock){const[ic,col,ds]=DD[k],lv=s.dao[k],c=(lv+1)*2,mx=lv>=10;
+function daoCard(k,lock){const[ic,col,ds]=DD[k],lv=s.dao[k],c=k==='grand'?gdaoCost(lv):daoCost(lv),ndst=daoStage(k,lv+1),low=Math.max(s.qS,s.sS)<ndst,mx=lv>=10;
  const pips=Array.from({length:10},(_,i)=>`<div class="dao-pip${i<lv?' filled':''}"${i<lv?` style="background:${col};box-shadow:0 0 5px ${col}55;"`:''}></div>`).join('');
- return`<div class="dao-card${mx?' maxed':''}" style="--dao-color:${col};"><div class="dao-header"><div class="dao-name"><span style="font-size:1.1rem;">${ic}</span><span style="color:${col};">${nm(k)}</span></div><div class="dao-level-display" style="color:${col};">${mx?'✦ MASTERED':`Level ${lv} / 10`}</div></div><div class="dao-desc">${ds}</div><div class="dao-pips">${pips}</div><div class="dao-desc" style="color:var(--jade);font-style:italic;">Per level: ${Object.entries(DC[k]).map(([a,b])=>`+${b} ${KL[a]}`).join(', ')}</div>${mx?'':`<div class="dao-btn-row"><button class="dao-btn dao-btn-up" data-a="dao" data-v="${k}"${lock||s.ins<c?' disabled style="opacity:0.3;cursor:not-allowed;"':''}>+ Comprehend (${c} insight)</button></div>`}</div>`}
+ return`<div class="dao-card${mx?' maxed':''}" style="--dao-color:${col};"><div class="dao-header"><div class="dao-name"><span style="font-size:1.1rem;">${ic}</span><span style="color:${col};">${nm(k)}</span></div><div class="dao-level-display" style="color:${col};">${mx?'✦ MASTERED':`Level ${lv} / 10`}</div></div><div class="dao-desc">${ds}</div><div class="dao-pips">${pips}</div><div class="dao-desc" style="color:var(--jade);font-style:italic;">Per level: ${Object.entries(DC[k]).map(([a,b])=>`+${b} ${KL[a]}`).join(', ')}</div>${mx?'':`<div class="dao-btn-row"><button class="dao-btn dao-btn-up" data-a="dao" data-v="${k}"${lock||low||s.ins<c?' disabled style="opacity:0.3;cursor:not-allowed;"':''}>+ Comprehend (${c} insight${low?`, needs ${ST[ndst]}`:''})</button></div>`}</div>`}
 function daoTab(){const open=DAOS.every(d=>s.dao[d]>=10);
- return panel('∞ Dao Comprehension',note(`Spend insight to deepen a Dao. You hold <b style="color:var(--gold)">${s.ins}</b> insight.`)+DAOS.map(k=>daoCard(k)).join(''))
+ return panel('∞ Dao Comprehension',note(`Spend insight to deepen a Dao. Deeper levels also need deeper cultivation, and only foes at or above your own stage teach you anything. You hold <b style="color:var(--gold)">${s.ins}</b> insight.`)+DAOS.map(k=>daoCard(k)).join(''))
  +`<div class="grand-dao-panel${open?'':' grand-dao-locked'}"><div class="grand-dao-title">∞ The Grand Dao</div><div class="grand-dao-subtitle">Opens once all ten Daos reach level 10.</div>${daoCard('grand',!open)}</div>`}
 
 function statsTab(){const o=stats(),r=o._;
@@ -460,12 +473,13 @@ function mapTab(){
  const ms=Object.keys(MAPS).filter(k=>s.disc.some(i=>WB[i].m===k)),sw=ms.length>1?`<div class="btn-row" style="margin:0 0 12px;">${ms.map(k=>btn('mview',k,MAPS[k].n,0,mk===k?'btn-qi sm':'sm')).join('')}</div>`:'';
  return panel('🗺 '+M.n,sw+`<div class="map-wrap"><img src="${mk==='demon'?MAPSRC2:MAPSRC}" alt="${M.n}">${svg}${pins}</div>`+note('Only the lands you have found are lit. Travel along known paths, then explore a place to uncover new pins.')+legend(mk))
  +panel('📍 '+n.n,`<div class="skill-card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;"><div style="flex:1;min-width:0;"><div class="skill-name">${here?'You are here':'Selected pin'}, ${TNAME[n.terr]}</div><div class="skill-desc">${n.d} Home of the ${n.e}, suited to ${ST[n.t]} cultivators.</div>${here?prog:''}${n.ruin.length?`<div class="skill-effect">Ancient ruins: ${n.ruin.filter(id=>GEAR[id]?s.own.includes(id):s.books.includes(id)).length} of ${n.ruin.length} relics recovered.</div>`:''}</div><div style="display:flex;flex-direction:column;gap:6px;">${acts}</div></div></div>${org}${npcs}`)}
-const ingCard=(i,d)=>{const p=Math.round(i.p*d);return`<div class="shop-card"><div class="shop-card-name">${CE[i.c]} ${i.n}</div><div class="shop-card-desc"><span class="rarity-${i.r.toLowerCase()}">${i.r}</span> ${i.c.toLowerCase()}. You hold ${s.ing[i.n]||0}.${i.sig?` Drops near ${i.sig.slice(0,3).map(x=>WB[x].n).join(', ')}.`:''}</div><div class="shop-card-footer"><span class="shop-price">${p.toLocaleString()} Gold</span><span class="shop-qty-row">${btn('buy',i.n+'|1|'+d,'×1',s.gold<p,'sm')}${btn('buy',i.n+'|5|'+d,'×5',s.gold<p*5,'sm')}</span></div></div>`};
+const ingCard=(i,d)=>{const p=Math.round(i.p*d);return`<div class="shop-card"><div class="shop-card-name">${CE[i.c]} ${i.n}</div><div class="shop-card-desc"><span class="rarity-${i.r.toLowerCase()}">${i.r}</span> ${i.c.toLowerCase()}. You hold ${s.ing[i.n]||0}.${dropInfo(i)}</div><div class="shop-card-footer"><span class="shop-price">${p.toLocaleString()} Gold</span><span class="shop-qty-row">${btn('buy',i.n+'|1|'+d,'×1',s.gold<p,'sm')}${btn('buy',i.n+'|5|'+d,'×5',s.gold<p*5,'sm')}</span></div></div>`};
 function npcTab(){const x=SEC.find(q=>q.id===cur);if(!x)return mapTab();let b;
- if(x.k==='shop')b=note(`${x.n} offers ingredients at ${Math.round((1-x.a)*100)}% off.`)+grid(220,INGS.filter(i=>i.t>=x.b).map(i=>ingCard(i,x.a)).join(''));
+ if(x.k==='shop')b=note(`${x.n} offers ingredients at ${Math.round((1-x.a)*100)}% off.`)+ingGroups(x.a,INGS.filter(i=>i.t>=x.b));
  else if(x.k==='alch'){const c=800*(s.am+1)**2;b=note(`The hermit trains your alchemy. Each level adds 2% success to every brew. Mastery: ${s.am} / 10.`)+(s.am>=10?'<div class="empty-state">Nothing left to teach you.</div>':btn('train','',`Train (${c.toLocaleString()} Gold)`,s.gold<c))}
  else if(x.k==='arms')b=note(`${x.n} sells blades you will find nowhere else.`)+grid(220,x.a.map(id=>{const g=GEAR[id],own=s.own.includes(id);return`<div class="shop-card"><div class="shop-card-name">${g.n}</div><div class="shop-card-desc">${gDesc(g)}.${reqTxt(g)}</div><div class="shop-card-footer"><span class="shop-price">${g.p.toLocaleString()} Gold</span>${btn('buyarms',id,own?'Owned':'Buy',own||s.gold<g.p,'sm')}</div></div>`}).join(''));
- else b=note('A rival cultivator offers a spar. Winning pays extra insight, and losing costs no gold.')+btn('spar','','Spar',fight,'btn-danger');
+ else if(x.k==='sage')b=note(s.gifts.includes(x.id)?'The sage has nothing more to give you.':'The sage studies your cultivation. If it is deep enough, they may share something precious.')+btn('ask','','Ask for guidance',s.gifts.includes(x.id));
+ else b=note(`A rival cultivator offers a spar. Winning pays insight only if they match or exceed your own stage, and losing costs no gold.${GIFT[x.id]&&!s.gifts.includes(x.id)?` The first time you win, they will also hand you a ${GIFT[x.id]}.`:''}`)+btn('spar','','Spar',fight,'btn-danger');
  return panel('🧑 '+x.n,note(`Found at the ${x.loc} near ${WB[x.at].n}.`)+b+`<div class="btn-row">${btn('tab','map','Back to Map')}</div>`)}
 const skillRows=(org,sl)=>{const r=rankOf(sl),have=haveOf(sl);
  return`<div class="panel-title" style="margin-top:16px;">Techniques</div>`+SKL.filter(x=>x.org===org).map(x=>{const got=s.skills.includes(x.id),lock=r<x.rk;
@@ -474,20 +488,34 @@ const SLN={sect:['🏯 Sect','You belong to no sect yet. Find one on the map.'],
 function sectTab(){if(!s.sect&&!s.clan&&!s.ally)return mapTab();
  const one=sl=>{const id=s[sl];if(!id)return panel(SLN[sl][0],note(s.sect==='demon'&&sl!=='sect'?'The Demon Cult allows no other allegiance.':SLN[sl][1]));
   const[n,b]=SECTB[id],con=conOf(sl),r=rankOf(sl),have=haveOf(sl),nx=TH[r+1];
-  return panel(OB[id].ic+' '+n,note(`${OB[id].d}<br>Rank: <b style="color:var(--gold)">${RKN[r]}</b>. Contribution earned: ${con}${nx!=null?` (next rank at ${nx})`:''}. Bonuses: ${Object.entries(b).map(([k,v])=>`+${v*(r+1)} ${KL[k]}`).join(', ')}.`)+`<div class="item-card"><div class="item-header"><div class="item-name">Vault</div>${btn('redeem',sl,'Redeem (20)',have<20,'sm')}</div><div class="item-effect">Trade 20 contribution for a pill suited to your stage. You have ${have} to spend. Victories earn contribution for every faction you belong to.</div></div>`+skillRows(id,sl)+armory(id,sl))};
+  return panel(OB[id].ic+' '+n,note(`${OB[id].d}<br>Rank: <b style="color:var(--gold)">${RKN[r]}</b>. Contribution earned: ${con}${nx!=null?` (next rank at ${nx})`:''}. Bonuses: ${Object.entries(b).map(([k,v])=>`+${v*(r+1)} ${KL[k]}`).join(', ')}.`)+vaultUI(id,sl)+skillRows(id,sl)+armory(id,sl))};
  return one('sect')+one('clan')+one('ally')}
 const legend=mk=>`<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-size:.75rem;color:var(--text-dim);">${(mk==='murim'?['empire','orthodox','unorthodox','demon','neutral']:['demon']).map(t=>`<span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid ${TCOL[t]};margin-right:4px;"></span>${TNAME[t]}</span>`).join('')}</div>`;
-const setName=g=>`${OB[g.org].n} ${['Initiate','Elite','Legendary'][g.rk-1]} set`;
+const setName=g=>`${OB[g.org].n} ${['Initiate','Elite','Legendary'][g.rk]} set`;
 const srcText=g=>g.src==='faction'?`${setName(g)}.`:g.src==='ruin'?'A relic from ancient ruins.':g.src==='arms'?'A unique blade from a hidden smith.':'';
 function gearTab(){const eqs=Object.values(s.gear).filter(id=>id&&GEAR[id]),sets=eqs.map(id=>GEAR[id].set).filter(Boolean),full=eqs.length===3&&sets.length===3&&sets.every(x=>x===sets[0]);
- return panel('🗡 Equipment',note(`Everything you own stays in your inventory, so you can swap freely. Wearing all three pieces of one faction set adds 10% to their stats.${full?' <b style="color:var(--jade)">Set bonus active.</b>':''} Gear above your cultivation gives no bonus.`))
- +[['weapon','🗡 Weapons'],['armor','🛡 Armor'],['soul','🔮 Soul treasures']].map(([sl,t])=>{const cur=s.gear[sl],items=s.own.filter(id=>GEAR[id]&&GEAR[id].sl===sl);
+ return panel('🗡 Equipment',note(`Everything you own stays in your inventory, sorted by the cultivation it needs. Wearing all three pieces of one faction set adds 10% to their stats.${full?' <b style="color:var(--jade)">Set bonus active.</b>':''} Gear above your cultivation gives no bonus.`))
+ +[['weapon','🗡 Weapons'],['armor','🛡 Armor'],['soul','🔮 Soul treasures']].map(([sl,t])=>{const cur=s.gear[sl],items=s.own.filter(id=>GEAR[id]&&GEAR[id].sl===sl).sort((a,b)=>GEAR[a].rq-GEAR[b].rq||GEAR[a].n.localeCompare(GEAR[b].n));
   return panel(t,items.length?items.map(id=>{const g=GEAR[id],ok=meets(g);return`<div class="item-card"><div class="item-header"><div class="item-name">${g.n}</div>${cur===id?'<span class="skill-effect">Equipped</span>':btn('equip',id,ok?'Equip':'Locked',!ok,'sm')}</div><div class="item-effect">${gDesc(g)}. ${srcText(g)}${reqTxt(g)}</div></div>`}).join(''):'<div class="empty-state">You own nothing for this slot yet.</div>')}).join('')}
 const armory=(org,sl)=>{const r=rankOf(sl),have=haveOf(sl);
- return`<div class="panel-title" style="margin-top:16px;">Armory</div>`+[1,2,3].map(n=>{const ps=Object.entries(GEAR).filter(([id,g])=>g.org===org&&g.rk===n);
-  return`<div class="dao-desc" style="margin:10px 0 4px;color:var(--gold);">${setName(ps[0][1])}, needs the rank of ${RKN[n]}</div>`+ps.map(([id,g])=>{const got=s.own.includes(id),lock=r<g.rk;
+ return`<div class="panel-title" style="margin-top:16px;">Armory</div>`+[0,1,2].map(n=>{const ps=Object.entries(GEAR).filter(([id,g])=>g.org===org&&g.rk===n);
+  return`<div class="dao-desc" style="margin:10px 0 4px;color:var(--gold);">${setName(ps[0][1])}, level ${ps[0][1].lv}, ${n?`needs the rank of ${RKN[n]}`:'open to every member'}</div>`+ps.map(([id,g])=>{const got=s.own.includes(id),lock=r<g.rk;
    return`<div class="item-card"><div class="item-header"><div class="item-name">${g.n}</div>${got?'<span class="skill-effect">Owned</span>':`<span style="display:flex;gap:6px;">${btn('buygear',id+'|g',`${g.p.toLocaleString()} Gold`,lock||s.gold<g.p,'sm')}${btn('buygear',id+'|c',`${g.cp} Contribution`,lock||have<g.cp,'sm')}</span>`}</div><div class="item-effect">${cap(g.sl)}: ${gDesc(g)}.${reqTxt(g)}</div></div>`}).join('')}).join('')};
 const library=()=>panel('📖 Alchemy library',s.books.length?s.books.map(id=>`<div class="item-card"><div class="item-header"><div class="item-name">${BOOKS[id][0]}</div></div><div class="item-effect">${BOOKS[id][1]}</div></div>`).join(''):'<div class="empty-state">You own no alchemy books. Search ancient ruins for them.</div>');
+const vaultUI=(org,sl)=>{const mx=vMax(org,sl),have=haveOf(sl),used=vUsed(sl),list=RC.map((r,i)=>[r,i]).filter(([r])=>r.k==='cult'&&r.m<=mx&&r.m>=mx-3).sort((a,b)=>a[0].m-b[0].m);
+ return`<div class="panel-title" style="margin-top:16px;">Vault</div>`+note(`The vault gives out at most 3 cultivation pills per stage, and its stock grows with your rank. You have ${have} contribution to spend and have taken ${used} of 3 this stage.`)+list.map(([r,i])=>`<div class="item-card"><div class="item-header"><div class="item-name">${r.n}</div>${btn('redeem',sl+'|'+i,`${vCost(r)} Contribution`,have<vCost(r)||used>=3,'sm')}</div><div class="item-effect">${rDesc(r)}. Brewed at ${ST[r.m]}.</div></div>`).join('')};
+const dropInfo=i=>i.sig?` Drops near ${i.sig.slice(0,3).map(x=>WB[x].n).join(', ')}.`:` Dropped by enemies of tier ${i.t} and above, most often at ${WN.filter(q=>q.t===i.t).slice(0,3).map(q=>q.n).join(', ')}.`;
+const RAR=['Common','Uncommon','Rare','Epic'];
+const ingGroups=(d,list)=>RAR.filter(r=>list.some(i=>i.r===r)).map(r=>`<div class="dao-desc" style="margin:14px 0 6px;"><b class="rarity-${r.toLowerCase()}">${r} ingredients</b></div>`+grid(220,list.filter(i=>i.r===r).sort((a,b)=>a.p-b.p||a.n.localeCompare(b.n)).map(i=>ingCard(i,d)).join(''))).join('');
+const pouchHTML=()=>RAR.map(r=>{const it=Object.entries(s.ing).map(([n,q])=>[INGS.find(x=>x.n===n),n,q]).filter(([i])=>i&&i.r===r).sort((a,b)=>a[0].p-b[0].p);return it.length?`<div class="dao-desc" style="margin:10px 0 6px;"><b class="rarity-${r.toLowerCase()}">${r}</b></div><div style="display:flex;flex-wrap:wrap;gap:8px;">${it.map(([i,n,q])=>`<span class="pouch-tag">${IC(n)} ${n} <span class="pouch-tag-qty">×${q}</span></span>`).join('')}</div>`:''}).join('');
+const ingRank=n=>{const i=INGS.find(x=>x.n===n);return i?i.t*100+INGS.indexOf(i):999};
+const knownTech=()=>panel('⚔ Techniques',note('Techniques stay with you for good, even if you leave a faction or are forced out of it.')+(s.skills.length?s.skills.map(id=>SK[id]).filter(Boolean).sort((a,b)=>a.org.localeCompare(b.org)||a.rk-b.rk).map(x=>`<div class="item-card"><div class="item-header"><div class="item-name">${x.n}</div><span class="skill-effect">${OB[x.org].n}</span></div><div class="item-effect">${skDesc(x.e)}. Cooldown ${x.cd}.</div></div>`).join(''):'<div class="empty-state">You have learned no techniques yet. Join a faction and learn them with contribution.</div>'));
+const needAt=i=>Math.round(10*1.5**i);
+function ranksTab(){const names=a=>a.length?a.join(', '):'none';
+ const cards=ST.map((n,i)=>{const pills=RC.filter(r=>r.m===i).map(r=>r.n),gear=Object.values(GEAR).filter(g=>g.rq===i&&g.n&&g.n!=='t'),places=WN.filter(q=>q.t===i).map(q=>q.n),facs=ORG.filter(o=>Math.max(0,WB[o.home].t-2)===i).map(o=>o.n),here=i===s.qS||i===s.sS;
+  const subs=SUB.map((x,j)=>{const mq=i===s.qS&&j===s.qU,ms=i===s.sS&&j===s.sU;return`<span class="pouch-tag"${mq||ms?' style="border-color:var(--gold);color:var(--gold);"':''}>${x}${mq?' (your Qi)':''}${ms?' (your Soul)':''}</span>`}).join('');
+  return`<div class="item-card"${here?' style="border-color:var(--gold);"':''}><div class="item-header"><div class="item-name">${i+1}. ${n}</div><span class="skill-effect">${needAt(i)} points per sub-stage</span></div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;">${subs}</div><div class="item-effect"><b>Pills:</b> ${names(pills)}<br><b>Equipment (${gear.length}):</b> ${names(gear.slice(0,4).map(g=>g.n))}${gear.length>4?` and ${gear.length-4} more`:''}<br><b>Enemies of this tier at:</b> ${names(places)}<br><b>Factions open from here:</b> ${names(facs)}</div></div>`}).join('');
+ return panel('📈 Cultivation ranks',note('Every stage in order with its four sub-stages. Gold marks where your Qi and Soul stand now. Pills, equipment, places and factions are listed under the stage at which you can brew, wear, reach or join them.')+cards)}
 function combatTab(){const[h,m]=H();
  if(fight){const f=fight,cd=id=>(f.cd&&f.cd[id])||0,chip=a=>a.filter(Boolean).map(x=>`<span class="pouch-tag">${x}</span>`).join('');
  const ks=s.skills.map(id=>SK[id]).filter(Boolean),cp=RC.map((r,i)=>combatPill(r)&&s.pills[r.n]?btn('atk','p:'+i,`${r.n} ×${s.pills[r.n]}`,0,'sm'):'').join('');
@@ -496,12 +524,12 @@ function combatTab(){const[h,m]=H();
 
 function shopTab(){
  const gold=`<div style="text-align:right;margin-bottom:12px;font-family:'Cinzel',serif;font-size:0.9rem;color:var(--gold);">${s.gold.toLocaleString()} Gold</div>`;
- const ing=INGS.map(i=>ingCard(i,1)).join('');
+ const ing=ingGroups(1,INGS);
  const gear=Object.entries(GEAR).filter(([id,g])=>!g.src).map(([id,g])=>{const own=s.own.includes(id);return`<div class="shop-card"><div class="shop-card-name">${g.n}</div><div class="shop-card-desc">${cap(g.sl)} slot. ${gDesc(g)}.${reqTxt(g)}</div><div class="shop-card-footer"><span class="shop-price">${g.p.toLocaleString()} Gold</span>${btn('gear',id,own?'Owned':'Buy',own||s.gold<g.p,'sm')}</div></div>`}).join('');
- return panel('🏪 Ingredients',gold+grid(220,ing))+panel('🔮 Treasures',grid(220,gear))}
+ return panel('🏪 Ingredients',gold+ing)+panel('🔮 Treasures',grid(220,gear))}
 
 function alchTab(){
- const secs=[['🧘 Cultivation pills',r=>r.k==='cult'],['💪 Body pills',r=>r.k==='body'],['✦ Insight pills',r=>r.k==='insight'],['⚔ Combat pills',combatPill]];
+ const secs=[['🧘 Cultivation pills',r=>r.k==='cult'],['💪 Body pills',r=>r.k==='body'],['⚔ Combat pills',combatPill]];
  const card=(r,i)=>{const ok=s.qS>=r.m&&r.i.every(([n,q])=>(s.ing[n]||0)>=q),col=r.k==='cult'?{q:'var(--qi)',s:'var(--soul)',b:'var(--gold)'}[r.tr]:{body:'var(--jade)',insight:'var(--gold)'}[r.k]||'var(--crimson)';
   const tags=r.i.map(([n,q])=>{const h=s.ing[n]||0;return`<span class="ingr-tag ${h>=q?'have':'missing'}">${n} ×${q}${h>=q?'':` (${h})`}</span>`}).join('');
   return`<div class="recipe-card" style="--recipe-color:${col};"><div class="recipe-name">${r.n}</div><div class="recipe-effect">${rDesc(r)}. ${Math.min(98,r.p+alchB(r))}% success, needs ${ST[r.m]} Qi.</div><div class="recipe-ingredients">${tags}</div>${btn('brew',i,'Brew',!ok)}</div>`};
@@ -514,8 +542,8 @@ function acctTab(){
 function render(){
  document.body.classList.toggle('light-mode',light);
  const ae=document.activeElement,k=ae&&ae.dataset&&ae.dataset.a?`[data-a="${ae.dataset.a}"][data-v="${ae.dataset.v}"]`:null,tb=$('tab-bar'),sx=tb?tb.scrollLeft:0;
- const subs=`<div class="char-sub-tabs">${[['ov','☯ Overview'],['gear','🗡 Gear'],['dao','∞ Dao']].map(([k2,t])=>`<button class="char-sub-tab-btn${sub===k2?' active':''}" data-a="sub" data-v="${k2}">${t}</button>`).join('')}</div>`;
- const pg={char:()=>subs+(sub==='ov'?ov():sub==='gear'?gearTab():daoTab()),stats:statsTab,map:mapTab,npc:npcTab,sect:sectTab,combat:combatTab,shop:shopTab,alch:alchTab,acct:acctTab}[tab]();
+ const subs=`<div class="char-sub-tabs">${[['ov','☯ Overview'],['gear','🗡 Gear'],['dao','∞ Dao'],['ranks','📈 Ranks']].map(([k2,t])=>`<button class="char-sub-tab-btn${sub===k2?' active':''}" data-a="sub" data-v="${k2}">${t}</button>`).join('')}</div>`;
+ const pg={char:()=>subs+(sub==='ov'?ov():sub==='gear'?gearTab():sub==='ranks'?ranksTab():daoTab()),stats:statsTab,map:mapTab,npc:npcTab,sect:sectTab,combat:combatTab,shop:shopTab,alch:alchTab,acct:acctTab}[tab]();
  const fin=s.dao.grand>=10&&s.qS>=15&&s.sS>=15&&s.qU>=3&&s.sU>=3?panel('✦ The Path Is Complete',note('You have reached Dao Completion on both paths and comprehended the Dao of Everything. You may keep wandering.')):'';
  const chron=panel('📜 Chronicle',logs.map((l,i)=>`<div class="skill-desc"${i?'':' style="color:var(--text);"'}>${l}</div>`).join(''));
  $('app').innerHTML=head()+tabs()+`<div id="main-content"><div class="tab-panel active${fade?'':' nofade'}">${fin}${pg}${chron}</div></div>`;
@@ -525,7 +553,7 @@ function render(){
 function act(a,v){
  const f={med:()=>med(v),eat:()=>eat(+v),tab:()=>{tab=v;fade=true},sub:()=>{sub=v;fade=true},
   light:()=>{light=!light;try{localStorage.setItem('daoLight',light?'1':'0')}catch(e){}},
-  hunt:()=>{huntHere();if(fight){tab='combat';fade=true}},explore:()=>explore(),visit:()=>{cur=v;tab='npc';fade=true},train:()=>train(),spar:()=>{const q=SEC.find(z=>z.id===cur);if(q){startFight(WB[q.at].t,q.n,true);if(fight){tab='combat';fade=true}}},join:()=>joinSect(v),redeem:()=>redeem(v),learn:()=>learn(v),equip:()=>equip(v),buygear:()=>buyGear(v),buyarms:()=>buyArms(v),pin:()=>{pick=v;mv=null},mview:()=>{mv=v},travel:()=>travel(v),atk:()=>turn(v),brew:()=>craft(+v),buy:()=>buy(v),gear:()=>gearBuy(v),dao:()=>comp(v),
+  hunt:()=>{huntHere();if(fight){tab='combat';fade=true}},explore:()=>explore(),visit:()=>{cur=v;tab='npc';fade=true},train:()=>train(),spar:()=>{const q=SEC.find(z=>z.id===cur);if(q){startFight(WB[q.at].t,q.n,true);if(fight){fight.npc=q.id;tab='combat';fade=true}}},join:()=>joinSect(v),redeem:()=>redeem(v),learn:()=>learn(v),ask:()=>ask(),equip:()=>equip(v),buygear:()=>buyGear(v),buyarms:()=>buyArms(v),pin:()=>{pick=v;mv=null},mview:()=>{mv=v},travel:()=>travel(v),atk:()=>turn(v),brew:()=>craft(+v),buy:()=>buy(v),gear:()=>gearBuy(v),dao:()=>comp(v),
   login:()=>auth('login'),signup:()=>auth('signup'),logout:()=>sb&&sb.auth.signOut(),
   reset:()=>{if(rs){s=fresh();fight=null;logs=['A new life begins.'];rs=false;tab='char';sub='ov'}else rs=true}}[a];
  if(a!=='reset')rs=false;if(a!=='join')warnJoin=null;if(f)f();if(!['tab','sub','light','visit','pin','mview','login','signup','logout'].includes(a))save();render()}
